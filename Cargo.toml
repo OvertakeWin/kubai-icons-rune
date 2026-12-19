@@ -1,0 +1,17 @@
+[package]
+name = "kubai-icons-rune"
+version = "0.1.0"
+edition = "2024"
+repository = "https://github.com/OvertakeWin/kubai-icons-rune"
+description = "Static and animated Kubai icons for Rune"
+license = "MIT"
+publish = false
+
+[lib]
+name = "kubai_rune"
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "044d71e53e0b7ff075d46f36f97fd0e36a8cfa8c" }
+
+[profile.dev]
+debug = 0
