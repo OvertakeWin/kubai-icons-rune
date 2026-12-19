@@ -56,7 +56,7 @@ impl Icon {
     }
     /// Normalized, continuous hover progress. Rune chooses the pixel density.
     pub fn at(self, size: f32, progress: f32) -> El {
-        rune::icon(self.vector(progress), size)
+        vector::element(self, size, progress.clamp(0., 1.).max(0.))
             .min_w(size)
             .opacity(self.color.map_or(1., |c| c.a))
             .a11y_hidden()
