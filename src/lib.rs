@@ -3,7 +3,7 @@
 
 mod vector;
 
-use rune::{Color, El, OwnedIcon, SvgDiagnostic, Tx};
+use rune::{Color, El, OwnedIcon, RetainedRegion, SvgDiagnostic, Tx};
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
@@ -19,7 +19,7 @@ const HOVER_SECONDS: f64 = 0.460 / 0.75;
 #[derive(Clone, Copy)]
 pub struct Icon {
     name: &'static str,
-    source: &'static str,
+    source: &'static [u8],
     color: Option<Color>,
 }
 
@@ -131,8 +131,18 @@ impl CustomIcon {
 pub trait Glyph {
     fn animated(&self) -> bool;
     fn draw(&self, size: f32, progress: f32) -> El;
+
+    /// Supply an owned painter to allow isolated redraws. Borrowed implementations
+    /// that cannot outlive the view keep the ordinary control path.
+    fn retained_draw(&self, _size: f32) -> Option<Box<dyn Fn(f32) -> El>> {
+        None
+    }
 }
 impl Glyph for Icon {
+    fn retained_draw(&self, size: f32) -> Option<Box<dyn Fn(f32) -> El>> {
+        let icon = *self;
+        Some(Box::new(move |t| icon.at(size, t)))
+    }
     fn animated(&self) -> bool {
         self.is_animated()
     }
@@ -141,6 +151,10 @@ impl Glyph for Icon {
     }
 }
 impl Glyph for &CustomIcon {
+    fn retained_draw(&self, size: f32) -> Option<Box<dyn Fn(f32) -> El>> {
+        let icon = (*self).clone();
+        Some(Box::new(move |t| icon.at(size, t)))
+    }
     fn animated(&self) -> bool {
         self.hover.is_some()
     }
@@ -160,6 +174,7 @@ struct Transition {
     from: f64,
     to: f64,
     progress: f32,
+    region: Option<Rc<RetainedRegion>>,
 }
 impl Transition {
     fn sample(&self, now: f64) -> f64 {
@@ -176,12 +191,16 @@ impl Motion {
             return build(0.);
         }
         let progress = self.active.borrow().get(key).map_or(0., |t| t.progress);
+        self.bind(key.to_owned(), build(progress), None)
+    }
+
+    fn bind(&self, key: String, control: El, region: Option<Rc<RetainedRegion>>) -> El {
         let active = self.active.clone();
-        let key = key.to_owned();
-        build(progress).on_hover_change_any(move |inside, tx| {
+        control.on_hover_change_any(move |inside, tx| {
             let start = tx.clock();
             let mut active = active.borrow_mut();
             let from = active.get(&key).map_or(0., |t| t.sample(start));
+            let mounted = region.as_ref().filter(|r| r.is_mounted());
             active.insert(
                 key.clone(),
                 Transition {
@@ -189,12 +208,17 @@ impl Motion {
                     from,
                     to: if inside { 1. } else { 0. },
                     progress: from as f32,
+                    region: mounted.cloned(),
                 },
             );
+            if let Some(region) = mounted {
+                tx.retained_only(region.token());
+            }
             tx.request_poll();
         })
     }
-    /// Request a redraw only while the visual state changes.
+    /// Return true when a full view rebuild is needed. Mounted icons enqueue
+    /// their own isolated redraws even when this returns false.
     pub fn poll(&self, tx: &mut Tx) -> bool {
         let mut active = self.active.borrow_mut();
         if self.reduced.get() {
@@ -206,7 +230,16 @@ impl Motion {
         let mut changed = false;
         active.retain(|_, t| {
             let progress = t.sample(now) as f32;
-            changed |= progress != t.progress;
+            if let Some(region) = &t.region {
+                let Some(token) = region.mount_token() else {
+                    return false;
+                };
+                if progress != t.progress {
+                    tx.invalidate_region(token);
+                }
+            } else {
+                changed |= progress != t.progress;
+            }
             t.progress = progress;
             if progress != t.to as f32 {
                 tx.wake_after(Duration::ZERO);
@@ -223,10 +256,28 @@ pub trait IconExt: Sized {
 }
 impl IconExt for El {
     fn kubai(self, motion: &Motion, icon: impl Glyph, size: f32) -> El {
-        if !icon.animated() {
+        if motion.reduced.get() || !icon.animated() {
             return self.child(icon.draw(size, 0.));
         }
-        self.kubai_with(motion, |t| icon.draw(size, t))
+        let Some(draw) = icon.retained_draw(size) else {
+            return self.kubai_with(motion, |t| icon.draw(size, t));
+        };
+        let key = self
+            .key_ref()
+            .expect("animated controls need a key")
+            .to_owned();
+        let active = motion.active.clone();
+        let region = active
+            .borrow()
+            .get(&key)
+            .and_then(|t| t.region.clone())
+            .unwrap_or_default();
+        let paint_key = key.clone();
+        let host = icon_region(&region, &key, size, move || {
+            let t = active.borrow().get(&paint_key).map_or(0., |t| t.progress);
+            draw(t)
+        });
+        motion.bind(key, self.child(host), Some(region))
     }
     fn kubai_with(self, motion: &Motion, build: impl FnOnce(f32) -> El) -> El {
         let key = self
@@ -235,4 +286,28 @@ impl IconExt for El {
             .to_owned();
         motion.control(&key, |t| self.child(build(t)))
     }
+}
+
+// Rune 044d71e has no state-erased equivalent of retained(). Keep Rune's
+// mount, scope and generation bookkeeping, replacing only the fresh spec's
+// typed builder before dispatch so the host never downcasts the app state.
+fn icon_region(
+    region: &RetainedRegion,
+    key: &str,
+    size: f32,
+    draw: impl Fn() -> El + 'static,
+) -> El {
+    let mut host = region
+        .view::<()>(format!("kubai:{key}"), |_, _| unreachable!())
+        .size(size, size)
+        .min_w(size)
+        .a11y_hidden();
+    let spec = host
+        .cold_mut()
+        .retained
+        .as_mut()
+        .expect("Rune retained host");
+    Rc::get_mut(spec).expect("fresh Rune retained spec").builder =
+        Rc::new(move |_, core| (draw(), core));
+    host
 }

@@ -29,7 +29,9 @@ Each namespace exposes the PascalCase names exported by its upstream family in K
 
 `Icon` also exposes 33 curated presets with the original Studio colors and hover choices. `Fill::Disc`, `Fill::Heatmap`, `Fill::Protractor`, `Fill::Sticker` and `Fill::WeightScale` have no moving target in their filled geometry.
 
-Each constant references one vector definition. There is no runtime registry, so using `Line::Settings` does not pull the rest of the catalog into the executable. Cargo still fetches and compiles the complete source. The bounded per-thread cache retains parsed definitions and the most recent resting and moving vectors. Rune handles rasterization at the actual display scale.
+Each constant references one independently compressed `.kbi` definition, containing SVG geometry, typed numeric and discrete tracks and ordered draw layers. There is no runtime registry, so using `Line::Settings` does not pull the rest of the catalog into the executable. Cargo still fetches and compiles the complete source. The bounded per-thread cache decodes each symbol on demand. Rune handles rasterization at display scale and composites eligible transforms, opacity and circular badge cutouts. Non-separable effects keep their SVG rendering path.
+
+Built-in and custom `.kubai()` icons redraw in a retained region. Keep polling `Motion` even when the rest of the view is idle: `false` means the parent does not need rebuilding, not that nothing changed. `control`, `kubai_with` and third-party glyphs without an owned painter use the parent redraw path. The retained adapter depends on the pinned Rune version's builder interface; recheck it when upgrading Rune.
 
 ## Custom icons
 

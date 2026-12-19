@@ -1,6 +1,7 @@
 // Maintainer-only compiler. Only the pinned Kubai modules execute JavaScript.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { DOMParser } from "linkedom";
+import { pack } from "./pack.mjs";
 import { svgPathProperties } from "svg-path-properties";
 import { toSvg } from "./node_modules/kubai-icons/dist/icon.js";
 import { DURATION } from "./node_modules/kubai-icons/dist/motion.js";
@@ -26,7 +27,7 @@ const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const studio = read("icons.json");
 function emit(path, text) {
   const file = new URL(path, root);
-  if (existsSync(file) && readFileSync(file, "utf8") === text) return;
+  if (existsSync(file) && readFileSync(file).equals(Buffer.from(text))) return;
   if (check) throw Error("Stale or missing " + path);
   writeFileSync(file, text);
 }
@@ -286,86 +287,14 @@ function compile(icon, opts) {
     );
   const color = opts.color ?? (opts.duotone ? "#ed8b10" : icon.style ? "#dedbd6" : "#5393ff");
   // The line runtime allocates a random id per SVG, including references in tracks.
-  // If one centered rotation moves all the geometry, Rune can turn a
-  // retained vector instead of parsing and rasterizing it on every tick.
-  const rotation =
-    tracks.length === 1 &&
-    tracks[0][0] === "0" &&
-    svg.getAttribute("viewBox") === "0 0 24 24" &&
-    svg.children.length === 1 &&
-    svg.firstElementChild.getAttribute("transform") ===
-      "translate(12 12) rotate(${0}) scale(1 1) translate(-12 -12)" &&
-    source.split("${").length === 2;
-  // Separate a rotating assembly from the foreground/background. Only hoist
-  // complete groups: no sibling below the transform may stay stationary.
-  const layers = rotationLayers(svg, source, tracks);
   const json = JSON.stringify({
     svg: source,
     tracks,
     color,
-    rotation: rotation || undefined,
-    layers,
   }).replace(/kl-clip-[a-z0-9]+/g, "kl-clip");
   if (/NaN|Infinity|undefined|currentColor|color-mix\(|var\(|__K__/.test(json))
     throw Error("Unresolved SVG value");
-  return json + "\n";
-}
-
-function rotationLayers(svg, source, tracks) {
-  const turn = "rotate(${0} 15.5 12.5)";
-  if (
-    !source.includes(turn) ||
-    tracks[0][0] !== "0" ||
-    svg.getAttribute("viewBox") !== "0 -3 31 31"
-  )
-    return;
-  const [defs, ...groups] = svg.children;
-  if (defs.localName !== "defs" || defs.toString().includes("${")) return;
-  const spins = groups.map((group) => {
-    let node = group;
-    while (node.getAttribute("transform") !== turn) {
-      if (node.children.length !== 1 || node.hasAttribute("transform")) return false;
-      node = node.firstElementChild;
-    }
-    return !group.toString().replace(turn, "").includes("${");
-  });
-  const start = spins.indexOf(true),
-    end = spins.lastIndexOf(true) + 1;
-  if (start < 0 || !spins.slice(start, end).every(Boolean)) return;
-  const header = source.slice(0, source.indexOf("</defs>") + 7);
-  const body = source.slice(header.length, -6);
-  const parts = groups.map((node) =>
-    node
-      .toString()
-      .replace(/ (?:data-[\w-]+|pathLength)="[^"]*"/g, "")
-      .replaceAll(" />", "/>"),
-  );
-  if (parts.join("") !== body || !/^\p{ASCII}+$/u.test(source)) return;
-  const before = parts.slice(0, start).join(""),
-    after = parts.slice(end).join("");
-  if (before.includes("${0}") || after.includes("${0}")) return;
-  const layers = {
-    head: header.length,
-    before: before.length,
-    turn: parts.slice(start, end).join("").length,
-  };
-  // A concentric circle with a variable radius is a uniform scale, not
-  // a path morph. Keep the stationary ring separate from this moving hub.
-  const hub = parts.slice(end + 1).join("");
-  const circle = "M${1} 12.5A${2} ${2} 0 1 0 ${3} 12.5A${2} ${2} 0 1 0 ${1} 12.5Z";
-  if (
-    hub.includes(circle) &&
-    !hub.replaceAll(circle, "").includes("${") &&
-    tracks[2].every(
-      (v, i) =>
-        +v > 0 &&
-        Math.abs(+tracks[1][i] + Number(v) - 15.5) < 0.001 &&
-        Math.abs(+tracks[3][i] - Number(v) - 15.5) < 0.001,
-    )
-  ) {
-    layers.hub = parts[end].length;
-  }
-  return layers;
+  return JSON.parse(json);
 }
 
 function rustName(name) {
@@ -416,18 +345,19 @@ for (const [family, folder, prefix, variant] of [
     const symbol = rustName(name);
     if (!/^[A-Z][A-Za-z0-9]*$/.test(symbol) || symbols.has(symbol)) throw Error(name);
     symbols.add(symbol);
-    const file = `data/${folder}/${name}.json`;
+    const file = `data/${folder}/${name}.kbi`;
     try {
       const icon = (await import(`kubai-icons/${style}icons/${opts.source ?? name}`)).default;
       const data = compile(icon, opts);
-      emit(file, data);
-      bytes += data.length;
-      if (!data.includes('"tracks":[]')) animated++;
+      const packed = pack(data);
+      emit(file, packed);
+      bytes += packed.length;
+      if (data.tracks.length) animated++;
       else if (family === "Icon" && !opts.static) throw Error("Missing Studio motion");
     } catch (cause) {
       throw Error(file, { cause });
     }
-    rust.push(`    icon!(${symbol}, include_str!("../${file}"));`);
+    rust.push(`    icon!(${symbol}, include_bytes!("../${file}"));`);
   }
   rust.push("}");
   if (readdirSync(dir).length !== names.length) throw Error("Unexpected files in " + folder);
