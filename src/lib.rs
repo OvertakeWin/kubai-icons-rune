@@ -1,74 +1,153 @@
-//! Kubai icons for Rune. Keep one [`Motion`] per window, poll it with your
-//! application, and label the surrounding control, not its decorative image.
+//! Kubai artwork as native Rune vector icons. No runtime JavaScript, asset
+//! directory or catalog registry. Keep one [`Motion`] per window.
 
-use rune::{El, Pixels, Tx, el};
+mod vector;
+
+use rune::{Color, El, OwnedIcon, SvgDiagnostic, Tx};
 use std::{
     cell::{Cell, RefCell},
     collections::HashMap,
     rc::Rc,
-    sync::OnceLock,
     time::Duration,
 };
 
 pub const LICENSE: &str = include_str!("../LICENSE");
-pub const LAST_FRAME: usize = 80;
 const HOVER_SECONDS: f64 = 0.460 / 0.75;
 
-/// A lightweight handle, with a separate lazy pixel cache per icon.
-/// No global lookup table: unused symbols can be removed by the linker.
+/// A single linkable icon definition. The constants on this type preserve
+/// the original curated defaults; the style namespaces expose the full set.
 #[derive(Clone, Copy)]
 pub struct Icon {
-    frames: fn() -> &'static [Pixels],
-    animated: bool,
+    name: &'static str,
+    source: &'static str,
+    color: Option<Color>,
 }
 
-impl Icon {
-    pub fn render(self, size: f32) -> El {
-        self.frame(size, 0)
-    }
+pub struct Layered;
+pub struct Soft;
+pub struct Duotone;
+pub struct Line;
+pub struct LineDuo;
+pub struct Fill;
+pub struct SolidTint;
 
-    /// Draw a pose directly, clamping to the final available frame.
-    pub fn frame(self, size: f32, frame: usize) -> El {
-        let frames = (self.frames)();
-        el().size(size, size)
-            .min_w(size)
-            .pixels(&frames[frame.min(frames.len() - 1)])
-            .a11y_hidden()
-    }
-
-    pub fn is_animated(self) -> bool {
-        self.animated
-    }
-}
-
-fn decode(bytes: &[u8], name: &str, animated: bool) -> Vec<Pixels> {
-    let image = rune::image::png_rgba8(bytes).expect(name);
-    let side = image.width();
-    let count = if animated { LAST_FRAME + 1 } else { 1 };
-    assert_eq!(image.height(), side * count as u32, "{name}");
-    image
-        .as_raw()
-        .chunks_exact((side * side * 4) as usize)
-        .map(|rgba| Pixels::from_rgba(side, side, rgba.to_vec()))
-        .collect()
-}
-
-macro_rules! icons {
-    ($($name:ident => ($file:literal, $animated:literal)),+ $(,)?) => {
+macro_rules! icon {
+    ($name:ident,$data:expr) => {
         #[allow(non_upper_case_globals)]
-        impl Icon {
-            $(pub const $name: Self = Self {
-                animated: $animated,
-                frames: || {
-                    static FRAMES: OnceLock<Vec<Pixels>> = OnceLock::new();
-                    FRAMES.get_or_init(|| decode(include_bytes!(concat!("../assets/", $file, ".png")), $file, $animated))
-                },
-            };)+
-        }
+        pub const $name: Icon = Icon {
+            name: stringify!($name),
+            source: $data,
+            color: None,
+        };
     };
 }
-
 include!("catalog.rs");
+
+impl Icon {
+    /// Recompute the icon's derived tones with a new accent color.
+    pub fn color(self, color: Color) -> Self {
+        Self {
+            color: Some(color),
+            ..self
+        }
+    }
+    pub fn render(self, size: f32) -> El {
+        self.at(size, 0.)
+    }
+    /// Normalized, continuous hover progress. Rune chooses the pixel density.
+    pub fn at(self, size: f32, progress: f32) -> El {
+        rune::icon(self.vector(progress), size)
+            .min_w(size)
+            .opacity(self.color.map_or(1., |c| c.a))
+            .a11y_hidden()
+    }
+    pub fn vector(self, progress: f32) -> OwnedIcon {
+        vector::render(
+            self,
+            if progress.is_finite() {
+                progress.clamp(0., 1.)
+            } else {
+                0.
+            },
+        )
+    }
+    pub fn is_animated(self) -> bool {
+        vector::animated(self)
+    }
+
+    /// Validate agent-supplied artwork before it reaches the renderer. Never
+    /// treat external SVG as a trusted catalog template.
+    pub fn custom(name: &str, svg: &str) -> Result<CustomIcon, SvgDiagnostic> {
+        Ok(CustomIcon {
+            source: OwnedIcon::from_restricted_svg(name, svg)?,
+            color: Color::WHITE,
+            hover: None,
+        })
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum Hover {
+    Lift,
+    Tilt,
+    Pulse,
+}
+
+#[derive(Clone)]
+pub struct CustomIcon {
+    source: OwnedIcon,
+    color: Color,
+    hover: Option<Hover>,
+}
+impl CustomIcon {
+    pub fn color(self, color: Color) -> Self {
+        Self { color, ..self }
+    }
+    pub fn hover(self, hover: Hover) -> Self {
+        Self {
+            hover: Some(hover),
+            ..self
+        }
+    }
+    pub fn render(&self, size: f32) -> El {
+        self.at(size, 0.)
+    }
+    pub fn at(&self, size: f32, progress: f32) -> El {
+        let el = rune::icon(self.source.clone(), size)
+            .color(self.color)
+            .min_w(size)
+            .a11y_hidden();
+        let wave = (std::f32::consts::PI * progress.clamp(0., 1.)).sin();
+        match self.hover {
+            None => el,
+            Some(Hover::Tilt) => el.rotate(wave * 0.26),
+            Some(Hover::Pulse) => el.scale(1. + wave * 0.1),
+            Some(Hover::Lift) => el.transform_matrix([1., 0., 0., 1., 0., -size * wave * 0.08]),
+        }
+    }
+}
+
+/// A built-in or custom icon that can be attached to a keyed Rune element.
+pub trait Glyph {
+    fn animated(&self) -> bool;
+    fn draw(&self, size: f32, progress: f32) -> El;
+}
+impl Glyph for Icon {
+    fn animated(&self) -> bool {
+        self.is_animated()
+    }
+    fn draw(&self, size: f32, progress: f32) -> El {
+        self.at(size, progress)
+    }
+}
+impl Glyph for &CustomIcon {
+    fn animated(&self) -> bool {
+        self.hover.is_some()
+    }
+    fn draw(&self, size: f32, progress: f32) -> El {
+        self.at(size, progress)
+    }
+}
 
 #[derive(Default)]
 pub struct Motion {
@@ -80,44 +159,42 @@ struct Transition {
     start: f64,
     from: f64,
     to: f64,
-    frame: usize,
+    progress: f32,
 }
-
 impl Transition {
     fn sample(&self, now: f64) -> f64 {
-        let t = ((now - self.start) / HOVER_SECONDS).clamp(0.0, 1.0);
-        // The artwork already contains the easing. Reverse at the same speed.
+        let t = ((now - self.start) / HOVER_SECONDS).clamp(0., 1.);
         self.from + (self.to - self.from).clamp(-t, t)
     }
 }
 
 impl Motion {
-    /// Bind a custom control (including multiple icons) to one reversible hover.
-    pub fn control(&self, key: &str, build: impl FnOnce(usize) -> El) -> El {
+    /// Bind a compound control to one reversible hover. The callback receives
+    /// a progress fraction, not a frame index.
+    pub fn control(&self, key: &str, build: impl FnOnce(f32) -> El) -> El {
         if self.reduced.get() {
-            return build(0);
+            return build(0.);
         }
-        let frame = self.active.borrow().get(key).map_or(0, |t| t.frame);
+        let progress = self.active.borrow().get(key).map_or(0., |t| t.progress);
         let active = self.active.clone();
         let key = key.to_owned();
-        build(frame).on_hover_change_any(move |inside, tx| {
+        build(progress).on_hover_change_any(move |inside, tx| {
             let start = tx.clock();
             let mut active = active.borrow_mut();
-            let from = active.get(&key).map_or(0.0, |t| t.sample(start));
+            let from = active.get(&key).map_or(0., |t| t.sample(start));
             active.insert(
                 key.clone(),
                 Transition {
                     start,
                     from,
-                    to: if inside { 1.0 } else { 0.0 },
-                    frame: (from * LAST_FRAME as f64).round() as usize,
+                    to: if inside { 1. } else { 0. },
+                    progress: from as f32,
                 },
             );
             tx.request_poll();
         })
     }
-
-    /// Returns whether the view needs redrawing. Settled icons do not wake Rune.
+    /// Request a redraw only while the visual state changes.
     pub fn poll(&self, tx: &mut Tx) -> bool {
         let mut active = self.active.borrow_mut();
         if self.reduced.get() {
@@ -128,36 +205,34 @@ impl Motion {
         let now = tx.clock();
         let mut changed = false;
         active.retain(|_, t| {
-            let frame = (t.sample(now) * LAST_FRAME as f64).round() as usize;
-            changed |= frame != t.frame;
-            t.frame = frame;
-            if frame != (t.to as usize) * LAST_FRAME {
+            let progress = t.sample(now) as f32;
+            changed |= progress != t.progress;
+            t.progress = progress;
+            if progress != t.to as f32 {
                 tx.wake_after(Duration::ZERO);
             }
-            frame != 0 || t.to != 0.0
+            progress != 0. || t.to != 0.
         });
         changed
     }
 }
 
 pub trait IconExt: Sized {
-    fn kubai(self, motion: &Motion, icon: Icon, size: f32) -> El;
-    fn kubai_with(self, motion: &Motion, build: impl FnOnce(usize) -> El) -> El;
+    fn kubai(self, motion: &Motion, icon: impl Glyph, size: f32) -> El;
+    fn kubai_with(self, motion: &Motion, build: impl FnOnce(f32) -> El) -> El;
 }
-
 impl IconExt for El {
-    fn kubai(self, motion: &Motion, icon: Icon, size: f32) -> El {
-        if !icon.is_animated() {
-            return self.child(icon.render(size));
+    fn kubai(self, motion: &Motion, icon: impl Glyph, size: f32) -> El {
+        if !icon.animated() {
+            return self.child(icon.draw(size, 0.));
         }
-        self.kubai_with(motion, |f| icon.frame(size, f))
+        self.kubai_with(motion, |t| icon.draw(size, t))
     }
-
-    fn kubai_with(self, motion: &Motion, build: impl FnOnce(usize) -> El) -> El {
+    fn kubai_with(self, motion: &Motion, build: impl FnOnce(f32) -> El) -> El {
         let key = self
             .key_ref()
             .expect("animated controls need a key")
             .to_owned();
-        motion.control(&key, |frame| self.child(build(frame)))
+        motion.control(&key, |t| self.child(build(t)))
     }
 }

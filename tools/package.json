@@ -6,11 +6,8 @@
     "generate": "node generate.mjs"
   },
   "dependencies": {
-    "@resvg/resvg-js": "2.6.2",
-    "kubai-icons": "0.24.0",
+    "kubai-icons": "0.28.2",
     "linkedom": "0.18.15",
-    "playwright-core": "1.64.0",
-    "pngjs": "7.0.0",
     "svg-path-properties": "2.2.0"
   }
 }

@@ -1,151 +1,429 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
-import { chromium } from "playwright-core";
-import { PNG } from "pngjs";
-import { Resvg } from "@resvg/resvg-js";
-import { svgPathProperties } from "svg-path-properties";
+// Maintainer-only compiler. Only the pinned Kubai modules execute JavaScript.
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  readdirSync,
+} from "node:fs";
 import { DOMParser } from "linkedom";
-import { toSvg } from "kubai-icons/line";
-import { attach } from "./node_modules/kubai-icons/dist/line-motion.js";
+import { svgPathProperties } from "svg-path-properties";
+import { toSvg } from "./node_modules/kubai-icons/dist/icon.js";
+import { DURATION } from "./node_modules/kubai-icons/dist/motion.js";
 import { duoPose } from "./node_modules/kubai-icons/dist/duotone.js";
-import { lineIconMarkup } from "./node_modules/kubai-icons/dist/line.js";
+import { attach } from "./node_modules/kubai-icons/dist/line-motion.js";
+
+// Kubai's layered runtime also synchronizes mask paths and underlays. Sample
+// it on a virtual clock so phase-dependent effects see the exact same times.
+let tick;
+globalThis.performance = { now: () => 0 };
+globalThis.requestAnimationFrame = (callback) => {
+  tick = callback;
+  return 1;
+};
+globalThis.cancelAnimationFrame = () => {
+  tick = undefined;
+};
+const { animate } = await import("./node_modules/kubai-icons/dist/runtime.js");
 
 const root = new URL("../", import.meta.url);
-const catalog = JSON.parse(readFileSync(new URL("tools/icons.json", root)));
-const entries = [];
-const size = 48;
 const check = process.argv.includes("--check");
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM ?? chromium.executablePath(),
-  args: ["--disable-gpu"],
-});
-try {
-  const page = await browser.newPage();
-  await page.context().setOffline(true);
-  for (const [name, options] of Object.entries(catalog).sort()) {
-    if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(name)) throw Error(`Invalid icon name ${name}`);
-    const source = options.source ?? name;
-    const style = options.duotone ? "duotone" : "line";
-    const icon = (await import(`kubai-icons/${style}/icons/${source}`)).default;
-    const color = options.color ?? (options.duotone ? "#ed8b10" : "#dedbd6");
-    const variant = options.variant ?? "outline";
-    const markup = options.librsvg
-      ? `<svg xmlns="http://www.w3.org/2000/svg" data-variant="${variant}" viewBox="${icon.viewBox}" width="48" height="48" fill="none">${lineIconMarkup(icon, { variant })}</svg>`
-      : toSvg(icon, { size, color, variant: options.variant });
-    const svg = new DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
-    const motion = options.duotone || options.static ? null : attach(svg, icon.line.fx);
-    const frames = [];
-    for (let i = 0; i <= (options.static ? 0 : 80); i++) {
-      const v = Math.sin((Math.PI * i) / 80);
-      if (options.motion === "lift")
-        svg.querySelector('[data-l="all"]').setAttribute("transform", `translate(0 ${-v})`);
-      else if (motion) {
-        if (i || options.librsvg) motion.at((i * motion.length) / 80);
-        else motion.rest();
-      }
-      const pose = svg.cloneNode(true);
-      if (options.motion === "fly" || options.motion === "turn") {
-        pose
-          .querySelector('[data-l="all"]')
-          .setAttribute(
-            "transform",
-            options.motion === "fly" ? `translate(${v} ${-v})` : `rotate(${15 * v} 8 8)`,
-          );
-      } else if (i && options.duotone) {
-        for (const [key, attrs] of Object.entries(duoPose(icon, i / 80))) {
-          for (const group of pose.querySelectorAll(`[data-l="${key}"]`)) {
-            for (const [attr, value] of Object.entries(attrs)) group.setAttribute(attr, value);
-          }
-        }
-      }
-      if (options.resvg || options.static) {
-        // resvg does not normalize dash lengths via pathLength="1".
-        for (const group of pose.querySelectorAll("[stroke-dasharray]")) {
-          const dash = parseFloat(group.getAttribute("stroke-dasharray"));
-          group.removeAttribute("stroke-dasharray");
-          for (const path of group.querySelectorAll("path")) {
-            const length = new svgPathProperties(path.getAttribute("d")).getTotalLength();
-            path.setAttribute("stroke-dasharray", `${dash * length} ${2 * length}`);
-          }
-        }
-      }
-      if (options.motion === "trace") {
-        for (const group of pose.querySelectorAll("[stroke-dasharray]")) {
-          const len =
-            group.getAttribute("data-l") === "slash" ? Math.hypot(2, 16) : Math.hypot(9, 10);
-          group.setAttribute(
-            "stroke-dasharray",
-            `${parseFloat(group.getAttribute("stroke-dasharray")) * len} 36`,
-          );
-        }
-        frames.push(
-          `<svg width="48" height="48" viewBox="0 0 24 24" fill="none" opacity="${i === 0 ? 1 : 0.45}">${icon.markup}</svg>${i ? pose.toString() : ""}`,
-        );
-      } else frames.push(pose.toString());
-    }
-    const strip = new PNG({ width: size, height: size * frames.length });
-    if (options.librsvg) {
-      const body = frames
-        .map((frame, i) => `<g transform="translate(0 ${size * i})">${frame}</g>`)
-        .join("")
-        .replaceAll("currentColor", color);
-      const input = `<svg width="48" height="${strip.height}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
-      strip.data = PNG.sync.read(execFileSync("rsvg-convert", [], { input })).data;
-    } else if (options.resvg || options.static) {
-      frames.forEach((frame, i) =>
-        PNG.sync.read(new Resvg(frame).render().asPng()).data.copy(strip.data, i * size * size * 4),
-      );
-    } else {
-      const png = await page.evaluate(
-        async ({ frames, size, rotate }) => {
-          const canvas = document.createElement("canvas");
-          canvas.width = size;
-          canvas.height = size * frames.length;
-          const ctx = canvas.getContext("2d");
-          for (const [i, frame] of frames.entries()) {
-            const image = new Image();
-            image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(frame);
-            await image.decode();
-            ctx.save();
-            ctx.translate(size / 2, (i + 0.5) * size);
-            if (rotate) ctx.rotate(Math.PI / 2);
-            ctx.drawImage(image, -size / 2, -size / 2);
-            ctx.restore();
-          }
-          return canvas.toDataURL().split(",")[1];
-        },
-        { frames, size, rotate: options.rotate },
-      );
-      strip.data = PNG.sync.read(Buffer.from(png, "base64")).data;
-    }
-    const first = strip.data.subarray(0, size * size * 4);
-    if (!first.some((v, i) => i % 4 === 3 && v)) throw Error(`Empty rest frame: ${name}`);
-    if (!options.static && !strip.data.some((v, i) => v !== first[i % first.length]))
-      throw Error(`No motion for ${name}; mark it static in icons.json`);
-    const file = new URL(`assets/${name}.png`, root);
-    const original = existsSync(file) ? PNG.sync.read(readFileSync(file)) : undefined;
-    if (
-      original?.width !== size ||
-      original.height !== strip.height ||
-      !original.data.equals(strip.data)
-    ) {
-      if (check) {
-        console.error(`Missing or changed pixels: ${name}`);
-        process.exitCode = 1;
-      } else writeFileSync(file, PNG.sync.write(strip));
-    }
-    const rust = name
-      .split("-")
-      .map((w) => w[0].toUpperCase() + w.slice(1))
-      .join("");
-    entries.push(`    ${rust} => ("${name}", ${!options.static}),`);
-  }
-} finally {
-  await browser.close();
+const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+const studio = read("icons.json");
+function emit(path, text) {
+  const file = new URL(path, root);
+  if (existsSync(file) && readFileSync(file, "utf8") === text) return;
+  if (check) throw Error("Stale or missing " + path);
+  writeFileSync(file, text);
 }
-const code = `icons! {\n${entries.join("\n")}\n}\n`;
-const output = new URL("src/catalog.rs", root);
-if (check) {
-  if (readFileSync(output, "utf8") !== code) throw Error("Catalog out of date");
-} else writeFileSync(output, code);
-if (!process.exitCode) console.log(`${check ? "Verified" : "Generated"} ${entries.length} icons`);
+
+// Each CSS color is affine in currentColor. Store coefficients in thousandths
+// so Rust only needs a multiply and an offset per channel, even for nested mixes.
+function paint(expr, soft) {
+  const vars = soft
+    ? {
+        "--ki-c": "@900@",
+        "--ki-e": "@-840@",
+        "--ki-w": "@-650@",
+        "--ki-l": "72%",
+      }
+    : {};
+  let value = expr.replaceAll("currentColor", "@0@").replace(/\s+/g, "");
+  for (;;) {
+    const prev = value;
+    value = value
+      .replace(
+        /var\((--[\w-]+),([^()]+)\)/g,
+        (_, key, fallback) => vars[key] ?? fallback,
+      )
+      .replace(
+        /color-mix\(insrgb,@(-?\d+)(?:,(\d+))?@(?:([.\d]+)%)?,(#fff(?:fff)?|#000)(?:([.\d]+)%)?\)/gi,
+        (_, base, offset, pct, other, complement) => {
+          const w = (pct ?? 100 - Number(complement)) / 100;
+          const factor = Math.abs(+base) || 1000;
+          const bias =
+            offset === undefined ? (+base > 0 ? 1000 - factor : 0) : +offset;
+          const a = Math.round(factor * w);
+          const b = Math.round(
+            bias * w + (other === "#000" ? 0 : 1000 * (1 - w)),
+          );
+          if (a === 1000) return "@0@";
+          if (b === 0) return `@-${a}@`;
+          if (a + b === 1000) return `@${a}@`;
+          return `@${a},${b}@`;
+        },
+      );
+    if (value === prev) break;
+  }
+  if (!/^(?:@-?\d+(?:,\d+)?@|#[a-f0-9]+|none)$/i.test(value))
+    throw Error("Unknown paint " + expr);
+  return value;
+}
+
+function prepare(svg, soft) {
+  for (const key of ["class", "aria-hidden", "style"]) svg.removeAttribute(key);
+  for (const el of svg.querySelectorAll("*")) {
+    for (const key of ["fill", "stroke", "stop-color", "flood-color"]) {
+      const raw = el.getAttribute(key);
+      if (raw && !raw.startsWith("url("))
+        el.setAttribute(key, paint(raw, soft));
+    }
+    if (el.hasAttribute("style")) {
+      for (const rule of el.getAttribute("style").split(";").filter(Boolean)) {
+        const [key, raw] = rule.split(":");
+        el.setAttribute(key, paint(raw, soft));
+      }
+      el.removeAttribute("style");
+    }
+  }
+}
+
+function timeline(svg, icon, opts) {
+  const all = svg.querySelector('[data-l="all"]');
+  if (opts.static) return () => {};
+  if (opts.motion && opts.motion !== "trace")
+    return (t) => {
+      const v = +Math.sin(Math.PI * t).toFixed(4);
+      const poses = {
+        lift: `translate(0 ${-v})`,
+        turn: `rotate(${15 * v} 8 8)`,
+        fly: `translate(${v} ${-v})`,
+      };
+      all.setAttribute("transform", poses[opts.motion]);
+    };
+  if (icon.style === "line") {
+    svg.setAttribute("data-variant", opts.variant ?? "outline");
+    const motion = attach(svg, icon.line.fx);
+    if (opts.motion === "trace") {
+      const under = all.cloneNode(true);
+      under.setAttribute("opacity", "0.45");
+      svg.insertBefore(under, all);
+    }
+    // At exactly length, Kubai resets to rest. Interpolating into that
+    // sentinel would reverse a completed turn in one keyframe.
+    return (t) =>
+      t === 0
+        ? motion.rest()
+        : motion.at(Math.min(t, 1 - 1e-8) * motion.length);
+  }
+  if (icon.style === "duotone")
+    return (t) => {
+      if (!t) return;
+      for (const [key, attrs] of Object.entries(duoPose(icon, t))) {
+        for (const el of svg.querySelectorAll(`[data-l="${key}"]`))
+          for (const [attr, value] of Object.entries(attrs))
+            el.setAttribute(attr, value);
+      }
+    };
+  const animator = animate(svg, icon);
+  animator.hover(true);
+  return (t) => tick(t * DURATION);
+}
+
+const lengths = new Map();
+function lengthOf(d) {
+  if (!lengths.has(d))
+    lengths.set(d, new svgPathProperties(d).getTotalLength());
+  return lengths.get(d);
+}
+const defaults = {
+  transform: "translate(0 0)",
+  opacity: "1",
+  "stroke-opacity": "1",
+  "clip-path": "none",
+  "stroke-dasharray": "none",
+};
+function compile(icon, opts) {
+  const raw = toSvg(icon, { variant: opts.variant, id: "k" });
+  const svg = new DOMParser().parseFromString(
+    raw,
+    "image/svg+xml",
+  ).documentElement;
+  prepare(svg, opts.variant === "soft");
+  const draw = timeline(svg, icon, opts);
+  const samples = opts.static ? 0 : icon.style ? 16 : 8;
+  const history = new Map();
+  for (let i = 0; i <= samples; i++) {
+    draw(i / (samples || 1));
+    // Convert normalized SVG dashes to user units for engines without pathLength.
+    const dashes = new Map();
+    for (const g of svg.querySelectorAll("g[stroke-dasharray]")) {
+      const fraction = parseFloat(g.getAttribute("stroke-dasharray"));
+      for (const path of g.querySelectorAll("path")) {
+        const len = lengthOf(path.getAttribute("d"));
+        dashes.set(
+          path,
+          `${+(fraction * len).toFixed(3)} ${Math.ceil(2 * len)}`,
+        );
+      }
+    }
+    for (const el of svg.querySelectorAll("*")) {
+      if (!history.has(el)) history.set(el, new Map());
+      const attrs = history.get(el);
+      for (const { name, value } of el.attributes) {
+        if (
+          name.startsWith("data-") ||
+          name === "pathLength" ||
+          (name === "stroke-dasharray" && el.localName === "g")
+        )
+          continue;
+        if (!attrs.has(name)) attrs.set(name, []);
+        let actual = value;
+        if (
+          (name === "stroke-dasharray" || name === "stroke-dashoffset") &&
+          el.hasAttribute("pathLength")
+        ) {
+          const unit =
+            lengthOf(el.getAttribute("d")) /
+            Number(el.getAttribute("pathLength"));
+          actual = value
+            .split(/[, ]+/)
+            .map((v) => +(unit * v).toFixed(3))
+            .join(" ");
+        }
+        attrs.get(name)[i] = actual;
+      }
+      if (dashes.has(el)) {
+        if (!attrs.has("stroke-dasharray")) attrs.set("stroke-dasharray", []);
+        attrs.get("stroke-dasharray")[i] = dashes.get(el);
+      }
+    }
+  }
+  const tracks = [];
+  const unique = new Map();
+  function slot(seq) {
+    if (seq.every((x) => x === seq[0])) return seq[0];
+    const key = JSON.stringify(seq);
+    if (!unique.has(key)) unique.set(key, tracks.push(seq) - 1);
+    return "${" + unique.get(key) + "}";
+  }
+  // Extract only varying coordinates when topology stays constant. Keep
+  // discrete path changes intact for the runtime's whole-attribute fallback.
+  function compact(seq) {
+    const rows = seq.map((s) => s.split(/(-?(?:\d*\.)?\d+(?:e[-+]?\d+)?)/i));
+    const first = rows[0];
+    if (
+      rows.some(
+        (row) =>
+          row.length !== first.length ||
+          row.some((part, i) => !(i % 2) && part !== first[i]),
+      )
+    )
+      return slot(seq);
+    let arc = -1;
+    return first
+      .map((part, i) => {
+        if (!(i % 2)) {
+          if (/[a-z]/i.test(part)) arc = /a/i.test(part) ? 0 : -1;
+          return !part && i > 0 && i < first.length - 1 ? " " : part;
+        }
+        const values = rows.map((row) => row[i]);
+        if (arc >= 0) {
+          const field = arc++ % 7;
+          // SVG arc flags must switch discretely. Different valid separators
+          // force the non-matching-template fallback between 0 and 1.
+          if ((field === 3 || field === 4) && values.some((v) => v !== part)) {
+            if (first[i + 1].includes(","))
+              throw Error("Unexpected arc separator");
+            return slot(values.map((v) => (v === "0" ? "0," : "1")));
+          }
+        }
+        return slot(values);
+      })
+      .join("");
+  }
+  for (const [el, attrs] of history) {
+    if (el.localName === "g") el.removeAttribute("stroke-dasharray");
+    for (const [name, values] of attrs) {
+      // Keep the same pivot and transform structure at rest so the first
+      // duotone segment is interpolable too.
+      if (
+        icon.style === "duotone" &&
+        name === "transform" &&
+        !values[0] &&
+        values[1]
+      ) {
+        values[0] = values[1].replace(
+          /^translate\([^)]+\) rotate\([^)]+\) scale\([^)]+\) translate\(([-.\d]+) ([-.\d]+)\)$/,
+          (_, x, y) =>
+            `translate(${-x} ${-y}) rotate(0) scale(1 1) translate(${x} ${y})`,
+        );
+      }
+      const seq = Array.from(
+        { length: samples + 1 },
+        (_, i) => values[i] ?? defaults[name] ?? values.find((v) => v != null),
+      );
+      if (
+        name === "stroke-dasharray" &&
+        seq.includes("none") &&
+        el.hasAttribute("d")
+      ) {
+        // A full-length dash is equivalent to the undashed rest stroke, and
+        // unlike "none" it interpolates into the first numeric draw sample.
+        const len = lengthOf(el.getAttribute("d"));
+        for (const [i, v] of seq.entries())
+          if (v === "none") seq[i] = `${+len.toFixed(3)} ${Math.ceil(2 * len)}`;
+      }
+      if (name === "transform") {
+        const rotation = seq.find((v) =>
+          /^rotate\([-.\d]+ [-.\d]+ [-.\d]+\)$/.test(v),
+        );
+        if (
+          rotation &&
+          seq.every(
+            (v) => !v || v === "translate(0 0)" || v.startsWith("rotate("),
+          )
+        ) {
+          const identity = rotation.replace(/^rotate\([-.\d]+/, "rotate(0");
+          for (const [i, v] of seq.entries())
+            if (!v || v === "translate(0 0)") seq[i] = identity;
+        } else if (seq.every((v) => !v || v.startsWith("translate("))) {
+          for (const [i, v] of seq.entries()) if (!v) seq[i] = "translate(0 0)";
+        }
+      }
+      if (seq.every((v) => v === seq[0])) {
+        el.setAttribute(name, seq[0]);
+        continue;
+      }
+      el.setAttribute(
+        name,
+        name === "transform" || name === "d" || name === "stroke-dasharray"
+          ? compact(seq)
+          : slot(seq),
+      );
+    }
+  }
+  if (opts.rotate) {
+    const body = svg.innerHTML;
+    svg.innerHTML = `<g transform="rotate(90 12 12)">${body}</g>`;
+  }
+  const source = svg
+    .toString()
+    .replace(/ (?:data-[\w-]+|pathLength)="[^"]*"/g, "")
+    .replaceAll(" />", "/>")
+    .replace(
+      / transform="translate\([-.\d]+ [-.\d]+\) rotate\(0\) scale\(1 1\) translate\([-.\d]+ [-.\d]+\)"/g,
+      (attr) => {
+        const [x, y, u, v] = attr
+          .match(/[-.\d]+/g)
+          .map(Number)
+          .filter((_, i) => i < 2 || i > 4);
+        return x + u === 0 && y + v === 0 ? "" : attr;
+      },
+    );
+  const color =
+    opts.color ??
+    (opts.duotone ? "#ed8b10" : icon.style ? "#dedbd6" : "#5393ff");
+  // The line runtime allocates a random id per SVG, including references in tracks.
+  const json = JSON.stringify({ svg: source, tracks, color }).replace(
+    /kl-clip-[a-z0-9]+/g,
+    "kl-clip",
+  );
+  if (/NaN|Infinity|undefined|currentColor|color-mix\(|var\(|__K__/.test(json))
+    throw Error("Unresolved SVG value");
+  return json + "\n";
+}
+
+function rustName(name) {
+  return name.replace(/(^|-)(.)/g, (_, sep, ch) => ch.toUpperCase());
+}
+const rust = [
+  "// Generated by tools/generate.mjs. Each symbol owns an independent asset.",
+];
+for (const [family, folder, prefix, variant] of [
+  ["Icon", "studio"],
+  ["Line", "line", "line/", "outline"],
+  ["LineDuo", "line-duo", "line/", "line-duo"],
+  ["Fill", "fill", "line/", "fill"],
+  ["SolidTint", "solid-tint", "line/", "solid-tint"],
+  ["Duotone", "duotone", "duotone/"],
+  ["Layered", "layered", "", "color"],
+  ["Soft", "soft", "", "soft"],
+]) {
+  const names =
+    prefix === undefined
+      ? Object.keys(studio)
+      : read(`node_modules/kubai-icons/dist/${prefix}icons.json`).map(
+          (x) => x.name,
+        );
+  // Verify against the public barrel too, so aliases cannot silently disappear.
+  if (prefix !== undefined) {
+    const barrel = readFileSync(
+      new URL(
+        `node_modules/kubai-icons/dist/${prefix}index.js`,
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    const exports = [
+      ...barrel.matchAll(/default as (\w+)}from'\.\/icons\/([^']+)\.js'/g),
+    ];
+    const modules = readdirSync(
+      new URL(`node_modules/kubai-icons/dist/${prefix}icons/`, import.meta.url),
+    ).filter((n) => n.endsWith(".js"));
+    const expected = new Set(names);
+    if (
+      modules.length !== names.length ||
+      exports.length !== names.length ||
+      exports.some(
+        ([, symbol, name]) =>
+          !expected.delete(name) || symbol !== rustName(name),
+      )
+    )
+      throw Error(`Upstream exports diverged for ${family}`);
+  }
+  const dir = new URL(`data/${folder}/`, root);
+  if (!check) mkdirSync(dir, { recursive: true });
+  const symbols = new Set();
+  let bytes = 0,
+    animated = 0;
+  rust.push("#[allow(non_upper_case_globals)]", `impl ${family} {`);
+  for (const name of names.sort()) {
+    const opts = prefix === undefined ? studio[name] : { variant };
+    const style = prefix ?? (opts.duotone ? "duotone/" : "line/");
+    const symbol = rustName(name);
+    if (!/^[A-Z][A-Za-z0-9]*$/.test(symbol) || symbols.has(symbol))
+      throw Error(name);
+    symbols.add(symbol);
+    const file = `data/${folder}/${name}.json`;
+    try {
+      const icon = (
+        await import(`kubai-icons/${style}icons/${opts.source ?? name}`)
+      ).default;
+      const data = compile(icon, opts);
+      emit(file, data);
+      bytes += data.length;
+      if (!data.includes('"tracks":[]')) animated++;
+      else if (family === "Icon" && !opts.static)
+        throw Error("Missing Studio motion");
+    } catch (cause) {
+      throw Error(file, { cause });
+    }
+    rust.push(`    icon!(${symbol}, include_str!("../${file}"));`);
+  }
+  rust.push("}");
+  if (readdirSync(dir).length !== names.length)
+    throw Error("Unexpected files in " + folder);
+  console.log({ family, count: names.length, animated, bytes });
+}
+emit("src/catalog.rs", rust.join("\n") + "\n");

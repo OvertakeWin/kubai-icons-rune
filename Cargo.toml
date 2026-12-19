@@ -3,7 +3,7 @@ name = "kubai-icons-rune"
 version = "0.1.0"
 edition = "2024"
 repository = "https://github.com/OvertakeWin/kubai-icons-rune"
-description = "Static and animated Kubai icons for Rune"
+description = "Tree-shakable, animated Kubai vectors and custom SVG icons for Rune"
 license = "MIT"
 publish = false
 
@@ -12,6 +12,8 @@ name = "kubai_rune"
 
 [dependencies]
 rune = { git = "https://github.com/anomalyco/rune", rev = "044d71e53e0b7ff075d46f36f97fd0e36a8cfa8c" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 
 [profile.dev]
 debug = 0

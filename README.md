@@ -1,32 +1,54 @@
 # kubai-icons-rune
 
-[Kubai Icons](https://github.com/kubai087/kubai-icons) for [Rune](https://github.com/anomalyco/rune). The Rust crate is `kubai_rune`. Match the Rune revision in `Cargo.toml` so both crates use the same `El` and `Tx` types.
+Native [Rune](https://github.com/anomalyco/rune) icons from [Kubai](https://github.com/kubai087/kubai-icons). The Rust library is named `kubai_rune`. Match the Rune revision in `Cargo.toml` so the `El` and `Tx` types agree.
 
 ```rust
-use kubai_rune::{Icon, IconExt, Motion};
-use rune::{El, el};
+use kubai_rune::{Duotone, Icon, IconExt, Line, Motion};
+use rune::{Color, El, el};
 
 fn settings(icons: &Motion) -> El {
-    el().key("settings").label("Settings").kubai(icons, Icon::Settings, 22.)
+    let gear = Line::Settings.color(Color::srgba_u8(97, 188, 255, 255));
+    el().key("settings").label("Settings").kubai(icons, gear, 22.)
 }
 
-fn marker() -> El {
-    Icon::Flask.render(16.)
+let marker = Icon::Flask.render(16.);
+let pose = Duotone::Send.at(32., 0.35);
+```
+
+Keep one `Motion::default()` per window. Read `icons.reduced.set(cx.is_reduced_motion())` during view construction. Call `icons.poll(tx)` on every poll and redraw when it returns true. Animated controls need distinct stable keys. The extension installs the hover-change handler. Label the parent control; the icon is decorative. Use `icons.control(key, |t| ...)` for compound controls and `.kubai_with(icons, |t| ...)` for custom children. `t` is continuous progress from 0 to 1.
+
+## Catalog
+
+Each namespace exposes the PascalCase names exported by its upstream family in Kubai 0.28.2. Not every family has every glyph. Use [the Rust catalog](src/catalog.rs) or autocomplete to find a symbol.
+
+| Family | Rust namespaces | Icons per style |
+| --- | --- | ---: |
+| Layered | `Layered`, `Soft` | 3,166 |
+| Duotone | `Duotone` | 814 |
+| Line | `Line`, `LineDuo`, `Fill`, `SolidTint` | 1,450 |
+
+`Icon` also exposes 33 curated presets with the original Studio colors and hover choices. `Fill::Disc`, `Fill::Heatmap`, `Fill::Protractor`, `Fill::Sticker` and `Fill::WeightScale` have no moving target in their filled geometry.
+
+Each constant references one vector definition. There is no runtime registry, so using `Line::Settings` does not pull the rest of the catalog into the executable. Cargo still fetches and compiles the complete source. The bounded per-thread cache retains parsed definitions and the most recent resting and moving vectors. Rune handles rasterization at the actual display scale.
+
+## Custom icons
+
+Use `Icon::custom` to load agent-authored or user-provided SVG at runtime. This uses Rune's restricted SVG validator, not the trusted catalog parser. Prefer a square viewBox, plain geometry and `currentColor`. Scripts, event handlers and external references are not allowed. Handle validation errors before presenting the icon and keep the resulting handle in application state.
+
+```rust
+use kubai_rune::{Hover, Icon, IconExt, Motion};
+use rune::{El, SvgDiagnostic, el};
+
+fn custom(icons: &Motion, svg: &str) -> Result<El, SvgDiagnostic> {
+    let mark = Icon::custom("my-mark", svg)?.hover(Hover::Tilt);
+    Ok(el().key("my-action").label("My action").kubai(icons, &mark, 24.))
 }
 ```
 
-Keep a `Motion::default()` in each window's state. Set `icons.reduced.set(cx.is_reduced_motion())` when rendering. Call `icons.poll(tx)` on every poll and redraw when it returns true. Give animated controls stable, distinct keys; the extension installs the control's hover-change handler. Keep labels, actions and tooltips on the parent. For compound controls, `icons.control(key, |frame| ...)` wraps the whole control; `.kubai_with(icons, |frame| ...)` appends a custom child. Use `Icon::Star.frame(size, frame)` to share a pose across several elements.
+`Hover::Lift`, `Hover::Tilt` and `Hover::Pulse` are optional. Custom icons can also be drawn directly with `render` or `at`.
 
-The [catalog](src/catalog.rs) contains static markers and reversible 81-pose animations. Each icon has its own lazy pixel cache. There is no runtime registry or build script: unused icons can be stripped at link time. The PNGs and their [MIT notice](assets/LICENSE) are checked in. Include the notice in distributions (`kubai_rune::LICENSE`).
+## Updating the vectors
 
-## Adding icons
+Only catalog maintainers need Node.js. Run `npm ci` in `tools/`, then `npm run generate` or `npm run generate -- --check`. The compiler evaluates the pinned upstream package to extract SVG geometry, color formulas and per-attribute motion keys. Rust interpolates numeric tracks and switches discrete attributes at the nearest key. This approximates the upstream effects; it is not a JavaScript interpreter. No browser, Node.js, PNG strips or generation step are needed to build or run a Rust app.
 
-Only maintainers regenerating artwork need Node.js, Chromium and `rsvg-convert`. From `tools/`:
-
-```sh
-npm ci
-npx playwright-core install chromium
-npm run generate -- --check
-```
-
-Add a key matching an upstream line icon to `icons.json`, e.g. `"camera": {}` for `Icon::Camera`. Use `"static": true` for single poses, `"duotone": true` for duotone art, or set `color` and `variant`. Run `npm run generate` and review the PNGs and Rust catalog together. The renderer choices and motion overrides preserve the existing artwork. `--check` compares decoded pixels, not PNG compression. The original renderers were Chromium 156.0.8078.4, librsvg 2.63.5 and resvg-js 2.6.2; `CHROMIUM` can point to a matching local executable.
+Include the [MIT license](LICENSE) in distributions (`kubai_rune::LICENSE`). The original icon attribution is in [assets/LICENSE](assets/LICENSE).
