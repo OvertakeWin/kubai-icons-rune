@@ -1,25 +1,73 @@
-# kubai-icons-rune
+# Kubai Icons for Rune
 
-Native [Rune](https://github.com/anomalyco/rune) icons from [Kubai](https://github.com/kubai087/kubai-icons). The Rust library is named `kubai_rune`. Match the Rune revision in `Cargo.toml` so the `El` and `Tx` types agree.
+Use [Kubai Icons](https://icons.kubai.design/) in native [Rune](https://github.com/anomalyco/rune) apps. Choose a style, set an accent color, and attach an icon to a control. Hover animations reverse from their current position and respect reduced motion.
 
-```rust
-use kubai_rune::{Duotone, Icon, IconExt, Line, Motion};
-use rune::{Color, El, el};
+The library ships vector geometry and motion data, not pre-rendered frames. Rune draws the icons at display scale. You don't need Node.js, a browser, or a runtime asset directory.
 
-fn settings(icons: &Motion) -> El {
-    let gear = Line::Settings.color(Color::srgba_u8(97, 188, 255, 255));
-    el().key("settings").label("Settings").kubai(icons, gear, 22.)
-}
+## Install
 
-let marker = Icon::Flask.render(16.);
-let pose = Duotone::Send.at(32., 0.35);
+Add both dependencies to `Cargo.toml`. The package is `kubai-icons-rune`; import it as `kubai_rune` in Rust. Distribution is through Git, not crates.io.
+
+```toml
+[dependencies]
+kubai-icons-rune = { git = "https://github.com/OvertakeWin/kubai-icons-rune", rev = "23d8352e0d6e96c92934c34f272d59c1e3410b1f" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "044d71e53e0b7ff075d46f36f97fd0e36a8cfa8c" }
 ```
 
-Keep one `Motion::default()` per window. Read `icons.reduced.set(cx.is_reduced_motion())` during view construction. Call `icons.poll(tx)` on every poll and redraw when it returns true. Animated controls need distinct stable keys. The extension installs the hover-change handler. Label the parent control; the icon is decorative. Use `icons.control(key, |t| ...)` for compound controls and `.kubai_with(icons, |t| ...)` for custom children. `t` is continuous progress from 0 to 1.
+Already using Rune? Match the revision in the [crate manifest](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/Cargo.toml). Two revisions can produce incompatible `El`, `Color`, and `Tx` types even when the version numbers match.
 
-## Catalog
+## Draw an icon
 
-Each namespace exposes the PascalCase names exported by its upstream family in Kubai 0.28.2. Not every family has every glyph. Use [the Rust catalog](src/catalog.rs) or autocomplete to find a symbol.
+For a static icon, call `render` with a size in logical points. To drive an animation yourself, `at` takes a size and normalized progress from `0.0` to `1.0`.
+
+```rust
+use kubai_rune::{Duotone, Layered, Line};
+use rune::Color;
+
+let gear = Line::Settings.render(20.0);
+let folder = Layered::Folder.color(Color::srgba_u8(70, 130, 255, 255)).render(36.0);
+let send = Duotone::Send.at(24.0, 0.35);
+```
+
+## Add hover motion
+
+This complete example animates a gear when the pointer enters its 48-point control. The control owns the hit area and accessible label; the icon is decorative.
+
+```rust,no_run
+use kubai_rune::{IconExt, Line, Motion};
+use rune::{App, AppSpec, Cx, El, el};
+
+#[derive(Default)]
+struct State {
+    icons: Motion,
+}
+
+fn view(state: &State, cx: &mut Cx<State>) -> El {
+    state.icons.reduced.set(cx.is_reduced_motion());
+    el().w_full().h_full().center().child(
+        el().key("settings")
+            .size(48.0, 48.0)
+            .center()
+            .label("Settings")
+            .kubai(&state.icons, Line::Settings, 24.0),
+    )
+}
+
+fn main() {
+    App::new(AppSpec {
+        poll: Some(|s: &mut State, _, tx| s.icons.poll(tx)),
+        ..AppSpec::new("Kubai hover", (320.0, 200.0), State::default, view)
+    }).run();
+}
+```
+
+- Keep one `Motion` per window and give each animated control a stable, unique key **before** calling `.kubai()`. The extension installs the element's hover-change handler. Add your own press action, focus behavior, and tooltip as needed.
+- Call `icons.poll(tx)` on every app poll. If you also poll other state, use `changed | icons.poll(tx)` rather than short-circuiting with `||`. A `false` result means the parent need not rebuild; the icon may still have scheduled its own redraw.
+- Built-in and custom `.kubai()` icons redraw independently while mounted. For compound controls, `.kubai_with(&icons, |t| ...)` appends a child and `icons.control(key, |t| ...)` builds the whole control. These closures use the parent redraw path.
+
+## Find an icon
+
+The catalog follows the PascalCase exports of [kubai-icons 0.28.2](https://www.npmjs.com/package/kubai-icons/v/0.28.2). Use your editor's completions or search the [generated catalog](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/src/catalog.rs). Each family has its own set of names.
 
 | Family | Rust namespaces | Icons per style |
 | --- | --- | ---: |
@@ -27,30 +75,60 @@ Each namespace exposes the PascalCase names exported by its upstream family in K
 | Duotone | `Duotone` | 814 |
 | Line | `Line`, `LineDuo`, `Fill`, `SolidTint` | 1,450 |
 
-`Icon` also exposes 33 curated presets with the original Studio colors and hover choices. `Fill::Disc`, `Fill::Heatmap`, `Fill::Protractor`, `Fill::Sticker` and `Fill::WeightScale` have no moving target in their filled geometry.
+That's 12,946 style-specific entries, plus 33 curated presets under `Icon`. For example, `Icon::Send` uses a custom amber palette and lift-off motion; `Duotone::Send` follows the upstream style. Use `is_animated()` to check for motion. The filled versions of `Disc`, `Heatmap`, `Protractor`, `Sticker`, and `WeightScale` have no moving geometry.
 
-Each constant references one independently compressed `.kbi` definition, containing SVG geometry, typed numeric and discrete tracks and ordered draw layers. There is no runtime registry, so using `Line::Settings` does not pull the rest of the catalog into the executable. Cargo still fetches and compiles the complete source. The bounded per-thread cache decodes each symbol on demand. Rune handles rasterization at display scale and composites eligible transforms, opacity and circular badge cutouts. Non-separable effects keep their SVG rendering path.
+## Use your own SVG
 
-Built-in and custom `.kubai()` icons redraw in a retained region. Keep polling `Motion` even when the rest of the view is idle: `false` means the parent does not need rebuilding, not that nothing changed. `control`, `kubai_with` and third-party glyphs without an owned painter use the parent redraw path. The retained adapter depends on the pinned Rune version's builder interface; recheck it when upgrading Rune.
-
-## Custom icons
-
-Use `Icon::custom` to load agent-authored or user-provided SVG at runtime. This uses Rune's restricted SVG validator, not the trusted catalog parser. Prefer a square viewBox, plain geometry and `currentColor`. Scripts, event handlers and external references are not allowed. Handle validation errors before presenting the icon and keep the resulting handle in application state.
+For artwork supplied by a person or an agent, call `Icon::custom` once and keep the validated `CustomIcon` in state. Pass it by reference to `.kubai()`. No catalog rebuild is required.
 
 ```rust
-use kubai_rune::{Hover, Icon, IconExt, Motion};
+use kubai_rune::{CustomIcon, Hover, Icon, IconExt, Motion};
 use rune::{El, SvgDiagnostic, el};
 
-fn custom(icons: &Motion, svg: &str) -> Result<El, SvgDiagnostic> {
-    let mark = Icon::custom("my-mark", svg)?.hover(Hover::Tilt);
-    Ok(el().key("my-action").label("My action").kubai(icons, &mark, 24.))
+fn load_mark() -> Result<CustomIcon, SvgDiagnostic> {
+    let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path d="M12 2 22 12 12 22 2 12Z" fill="currentColor"/>
+    </svg>"#;
+    Ok(Icon::custom("diamond", svg)?.hover(Hover::Tilt))
+}
+
+fn mark(icons: &Motion, diamond: &CustomIcon) -> El {
+    el().key("diamond").label("Diamond").kubai(icons, diamond, 24.0)
+}
+
+fn main() -> Result<(), SvgDiagnostic> {
+    let diamond = load_mark()?;
+    let icons = Motion::default();
+    let _control = mark(&icons, &diamond);
+    Ok(())
 }
 ```
 
-`Hover::Lift`, `Hover::Tilt` and `Hover::Pulse` are optional. Custom icons can also be drawn directly with `render` or `at`.
+Rune's restricted SVG validator accepts a subset of SVG, not arbitrary web content. Prefer a square `viewBox`, plain paths, and `currentColor` for tinting. Scripts, event handlers, and external resources are rejected. Handle `SvgDiagnostic` at the input boundary. Choose `Hover::Lift`, `Hover::Tilt`, or `Hover::Pulse`, or omit `hover` for a static mark.
 
-## Updating the vectors
+## Rendering and binary size
 
-Only catalog maintainers need Node.js. Run `npm ci` in `tools/`, then `npm run generate` or `npm run generate -- --check`. The compiler evaluates the pinned upstream package to extract SVG geometry, color formulas and per-attribute motion keys. Rust interpolates numeric tracks and switches discrete attributes at the nearest key. This approximates the upstream effects; it is not a JavaScript interpreter. No browser, Node.js, PNG strips or generation step are needed to build or run a Rust app.
+Each symbol references an independently compressed `.kbi` file. There is no global lookup table, so the linker can discard unused definitions. **Cargo still downloads and compiles the full catalog.** A runtime picker that references every symbol will retain them all.
 
-Include the [MIT license](LICENSE) in distributions (`kubai_rune::LICENSE`). The original icon attribution is in [assets/LICENSE](assets/LICENSE).
+The library decodes definitions on demand, interpolates numeric tracks in Rust, and switches discrete values at the nearest key. Rune composites eligible transforms, opacity changes, and badge cutouts. Its `rune-svg` renderer handles the vector artwork, including effects that cannot be isolated. The motion tracks approximate upstream animations; they don't execute upstream JavaScript.
+
+## Update the catalog
+
+Only maintainers need Node.js and npm. From the repository root:
+
+```sh
+cd tools
+npm ci
+npm run generate -- --check  # verify checked-in output without writing
+npm run generate            # regenerate after changing inputs
+cd ..
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked --doc
+```
+
+Change the pinned upstream dependency or `tools/icons.json`, not the generated Rust constants or binary files. The generator executes the pinned upstream modules, so review dependency updates before running it. When upgrading Rune, recheck isolated hover redraws: the adapter uses the pinned revision's retained-region builder interface.
+
+## License
+
+[MIT](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/LICENSE). Artwork by [Kubai087 and the Kubai Icons contributors](https://github.com/kubai087/kubai-icons), also under [MIT](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/assets/LICENSE). Include the notice in distributions; `kubai_rune::LICENSE` exposes it as a string.

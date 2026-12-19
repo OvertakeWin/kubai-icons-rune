@@ -1,5 +1,4 @@
-//! Kubai artwork as native Rune vector icons. No runtime JavaScript, asset
-//! directory or catalog registry. Keep one [`Motion`] per window.
+#![doc = include_str!("../README.md")]
 
 mod vector;
 
@@ -11,6 +10,7 @@ use std::{
     time::Duration,
 };
 
+/// MIT notice for the library and bundled Kubai artwork.
 pub const LICENSE: &str = include_str!("../LICENSE");
 const HOVER_SECONDS: f64 = 0.460 / 0.75;
 
@@ -23,12 +23,19 @@ pub struct Icon {
     color: Option<Color>,
 }
 
+/// Full-color layered artwork.
 pub struct Layered;
+/// Layered artwork with lighter fills and darker marks.
 pub struct Soft;
+/// Two-tone artwork with a secondary tone derived from the accent.
 pub struct Duotone;
+/// Outline icons.
 pub struct Line;
+/// Outline icons with a secondary tone.
 pub struct LineDuo;
+/// Filled line-family icons.
 pub struct Fill;
+/// Solid line-family icons with tinted details.
 pub struct SolidTint;
 
 macro_rules! icon {
@@ -51,6 +58,7 @@ impl Icon {
             ..self
         }
     }
+    /// Draw the resting pose at `size` logical points, without hover handling.
     pub fn render(self, size: f32) -> El {
         self.at(size, 0.)
     }
@@ -61,6 +69,8 @@ impl Icon {
             .opacity(self.color.map_or(1., |c| c.a))
             .a11y_hidden()
     }
+    /// Return a complete SVG pose as a Rune handle. Prefer [`Self::at`] for
+    /// on-screen animation so Rune can reuse independent layers.
     pub fn vector(self, progress: f32) -> OwnedIcon {
         vector::render(
             self,
@@ -71,12 +81,16 @@ impl Icon {
             },
         )
     }
+    /// Whether this catalog entry has motion tracks.
     pub fn is_animated(self) -> bool {
         vector::animated(self)
     }
 
-    /// Validate agent-supplied artwork before it reaches the renderer. Never
-    /// treat external SVG as a trusted catalog template.
+    /// Validate an external SVG once and return a reusable handle.
+    ///
+    /// # Errors
+    /// Returns Rune's diagnostic if the input exceeds its limits or uses
+    /// unsupported markup, including scripts or external references.
     pub fn custom(name: &str, svg: &str) -> Result<CustomIcon, SvgDiagnostic> {
         Ok(CustomIcon {
             source: OwnedIcon::from_restricted_svg(name, svg)?,
@@ -86,13 +100,19 @@ impl Icon {
     }
 }
 
+/// Optional hover motion for a [`CustomIcon`].
 #[derive(Clone, Copy)]
 pub enum Hover {
+    /// Move upward and return.
     Lift,
+    /// Rotate clockwise and return.
     Tilt,
+    /// Grow slightly and return.
     Pulse,
 }
 
+/// Validated SVG artwork. Construct with [`Icon::custom`] and pass by reference
+/// to [`IconExt::kubai`].
 #[derive(Clone)]
 pub struct CustomIcon {
     source: OwnedIcon,
@@ -100,18 +120,22 @@ pub struct CustomIcon {
     hover: Option<Hover>,
 }
 impl CustomIcon {
+    /// Set the tint for geometry that uses `currentColor`.
     pub fn color(self, color: Color) -> Self {
         Self { color, ..self }
     }
+    /// Choose a reversible hover effect. By default no effect is applied.
     pub fn hover(self, hover: Hover) -> Self {
         Self {
             hover: Some(hover),
             ..self
         }
     }
+    /// Draw the resting pose at `size` logical points.
     pub fn render(&self, size: f32) -> El {
         self.at(size, 0.)
     }
+    /// Draw a pose at normalized progress from zero to one.
     pub fn at(&self, size: f32, progress: f32) -> El {
         let el = rune::icon(self.source.clone(), size)
             .color(self.color)
@@ -129,7 +153,9 @@ impl CustomIcon {
 
 /// A built-in or custom icon that can be attached to a keyed Rune element.
 pub trait Glyph {
+    /// Whether to install a hover handler for this glyph.
     fn animated(&self) -> bool;
+    /// Draw a decorative glyph at the requested size and normalized progress.
     fn draw(&self, size: f32, progress: f32) -> El;
 
     /// Supply an owned painter to allow isolated redraws. Borrowed implementations
@@ -163,8 +189,11 @@ impl Glyph for &CustomIcon {
     }
 }
 
+/// Per-window hover state. Keep this across view rebuilds and call [`Self::poll`]
+/// from the app's poll callback.
 #[derive(Default)]
 pub struct Motion {
+    /// Set from `cx.is_reduced_motion()` when building the view.
     pub reduced: Cell<bool>,
     active: Rc<RefCell<HashMap<String, Transition>>>,
 }
@@ -250,8 +279,18 @@ impl Motion {
     }
 }
 
+/// Add a decorative child to a Rune control. These methods install the
+/// hover-change handler; keep actions and accessible labels on the control.
 pub trait IconExt: Sized {
+    /// Attach a catalog icon or a borrowed [`CustomIcon`].
+    ///
+    /// # Panics
+    /// Panics if an animated control has no key and motion is enabled.
     fn kubai(self, motion: &Motion, icon: impl Glyph, size: f32) -> El;
+    /// Build a custom child from hover progress. This uses parent redraws.
+    ///
+    /// # Panics
+    /// Panics if the control has no key.
     fn kubai_with(self, motion: &Motion, build: impl FnOnce(f32) -> El) -> El;
 }
 impl IconExt for El {
