@@ -16,7 +16,7 @@ kubai-icons-rune = { git = "https://github.com/OvertakeWin/kubai-icons-rune", re
 rune = { git = "https://github.com/anomalyco/rune", rev = "044d71e53e0b7ff075d46f36f97fd0e36a8cfa8c" }
 ```
 
-Already using Rune? Match the revision in the [crate manifest](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/Cargo.toml). Two revisions can produce incompatible `El`, `Color`, and `Tx` types even when the version numbers match.
+The example pins a tested revision. For newer icons, replace `rev` on `kubai-icons-rune` with the desired commit from `main`. Match the Rune revision in that commit's `Cargo.toml`. Two Rune revisions can produce incompatible `El`, `Color`, and `Tx` types even when the version numbers match.
 
 ## Draw an icon
 
@@ -77,7 +77,7 @@ The catalog follows the PascalCase exports of [kubai-icons 0.28.2](https://www.n
 | Duotone | `Duotone` | 814 |
 | Line | `Line`, `LineDuo`, `Fill`, `SolidTint` | 1,450 |
 
-That's 12,946 style-specific entries, plus 33 curated presets under `Icon`. For example, `Icon::Send` uses a custom amber palette and lift-off motion; `Duotone::Send` follows the upstream style. Use `is_animated()` to check for motion. The filled versions of `Disc`, `Heatmap`, `Protractor`, `Sticker`, and `WeightScale` have no moving geometry.
+That's 12,946 style-specific entries. Use `is_animated()` to check for motion. The filled versions of `Disc`, `Heatmap`, `Protractor`, `Sticker`, and `WeightScale` have no moving geometry.
 
 ## Use your own SVG
 
@@ -116,6 +116,8 @@ The library decodes definitions on demand, interpolates numeric tracks in Rust, 
 
 ## Update the catalog
 
+Blacksmith checks the latest stable `kubai-icons` release at 00:17 and 12:17 UTC. Verified additions go directly to `main`. Removals, changes to existing icons, and license changes require a pull request. Releases with no catalog or license changes are skipped. Failed generation or verification stops publication. Run **Sync Kubai icons** manually from GitHub Actions to retry.
+
 Only maintainers need Node.js and npm. From the repository root:
 
 ```sh
@@ -129,8 +131,8 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --doc
 ```
 
-Change the pinned upstream dependency or `tools/icons.json`, not the generated Rust constants or binary files. The generator executes the pinned upstream modules, so review dependency updates before running it. When upgrading Rune, recheck isolated hover redraws: the adapter uses the pinned revision's retained-region builder interface.
+Change the pinned upstream dependency, not the generated Rust constants or binary files. The generator executes the pinned upstream modules, so review dependency updates before running it. When upgrading Rune, recheck isolated hover redraws: the adapter uses the pinned revision's retained-region builder interface.
 
 ## License
 
-[MIT](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/LICENSE). Artwork by [Kubai087 and the Kubai Icons contributors](https://github.com/kubai087/kubai-icons), also under [MIT](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/assets/LICENSE). Include the notice in distributions; `kubai_rune::LICENSE` exposes it as a string.
+[MIT](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/LICENSE), including the artwork by [Kubai087 and the Kubai Icons contributors](https://github.com/kubai087/kubai-icons).

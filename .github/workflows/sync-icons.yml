@@ -1,0 +1,92 @@
+name: Sync Kubai icons
+
+on:
+  schedule:
+    - cron: '17 0,12 * * *'
+  workflow_dispatch:
+
+concurrency: kubai-catalog-sync
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: blacksmith-4vcpu-ubuntu-2404
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Check the latest stable npm release
+        id: upstream
+        run: |
+          current=$(node -p "require('./tools/package.json').dependencies['kubai-icons']")
+          latest=$(npm view kubai-icons@latest version --registry=https://registry.npmjs.org)
+          [[ "$latest" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "Installed: $current; latest: $latest"
+          if [[ "$current" != "$latest" && $(printf '%s\n' "$current" "$latest" | sort -V | tail -1) == "$latest" ]]; then
+            echo "old=$current" >> "$GITHUB_OUTPUT"
+            echo "version=$latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate without credentials, network or checkout write access
+        if: steps.upstream.outputs.version != ''
+        id: catalog
+        env:
+          OLD: ${{ steps.upstream.outputs.old }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          npm --prefix tools install --save-exact --ignore-scripts --no-audit --no-fund "kubai-icons@$VERSION"
+          out=$(mktemp -d)
+          mkdir "$out/data" "$out/src"
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --user "$(id -u):$(id -g)" --memory 2g --pids-limit 64 \
+            -v "$PWD/tools:/work/tools:ro" -v "$out/data:/work/data" -v "$out/src:/work/src" \
+            -w /work/tools node:26-bookworm-slim node generate.mjs > "$RUNNER_TEMP/kubai.log" 2>&1 || {
+              tail -20 "$RUNNER_TEMP/kubai.log" | sed 's/^/generator: /'
+              exit 1
+            }
+          node tools/sync.mjs "$out" "$VERSION" "$OLD"
+
+      - name: Verify candidate
+        if: steps.catalog.outputs.mode == 'direct' || steps.catalog.outputs.mode == 'review'
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          cargo check --locked --lib
+          cargo test --locked --doc
+          git add -- tools/package.json tools/package-lock.json src/catalog.rs data README.md
+          git diff --cached --check
+
+      - name: Publish additions or request review
+        if: steps.catalog.outputs.mode == 'direct' || steps.catalog.outputs.mode == 'review'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+          MODE: ${{ steps.catalog.outputs.mode }}
+          SUMMARY: ${{ steps.catalog.outputs.summary }}
+        run: |
+          gh auth setup-git --hostname github.com
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          title="chore: sync kubai-icons $VERSION"
+          git commit -m "$title" -m "$SUMMARY"
+          if [[ "$MODE" == direct ]]; then
+            git push origin HEAD:main
+          else
+            branch="bot/kubai-$VERSION"
+            if [[ -z $(git ls-remote --heads origin "$branch") ]]; then
+              git push origin "HEAD:refs/heads/$branch"
+            fi
+            if [[ $(gh pr list --head "$branch" --state all --json number --jq length) == 0 ]]; then
+              gh pr create --head "$branch" --base main --title "$title" --body "$SUMMARY"
+            fi
+          fi

@@ -1,3 +1,5 @@
+// GitHub renders the README's demo video inline only with a bare attachment URL.
+#![allow(rustdoc::bare_urls)]
 #![doc = include_str!("../README.md")]
 
 mod vector;
@@ -14,8 +16,7 @@ use std::{
 pub const LICENSE: &str = include_str!("../LICENSE");
 const HOVER_SECONDS: f64 = 0.460 / 0.75;
 
-/// A single linkable icon definition. The constants on this type preserve
-/// the original curated defaults; the style namespaces expose the full set.
+/// A single linkable icon definition from a style namespace such as [`Line`].
 #[derive(Clone, Copy)]
 pub struct Icon {
     name: &'static str,
