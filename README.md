@@ -4,6 +4,8 @@ Use [Kubai Icons](https://icons.kubai.design/) in native [Rune](https://github.c
 
 The library ships vector geometry and motion data, not pre-rendered frames. Rune draws the icons at display scale. You don't need Node.js, a browser, or a runtime asset directory.
 
+https://github.com/user-attachments/assets/4bf8bc4e-b4c1-4993-ad06-5635a309dc69
+
 ## Install
 
 Add both dependencies to `Cargo.toml`. The package is `kubai-icons-rune`; import it as `kubai_rune` in Rust. Distribution is through Git, not crates.io.
