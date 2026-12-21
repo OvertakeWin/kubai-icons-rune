@@ -106,8 +106,7 @@ const generated = join(candidate, "src/catalog.rs");
 if (!lstatSync(generated).isFile() || read(generated) !== source)
   throw Error("Generated catalog differs from upstream indexes");
 if (removed.length) review.push("removed icons");
-if (changed.length) review.push("modified artwork or motion");
-const mode = review.length ? "review" : added.length ? "direct" : "skip";
+const mode = review.length ? "review" : added.length || changed.length ? "direct" : "skip";
 console.log(
   `${old} → ${version}: +${added.length} -${removed.length} ~${changed.length} style entries (${mode})`,
 );
@@ -132,6 +131,6 @@ if (mode !== "skip") {
 if (process.env.GITHUB_OUTPUT)
   writeFileSync(
     process.env.GITHUB_OUTPUT,
-    `mode=${mode}\nsummary=Added ${added.length}, removed ${removed.length}, modified ${changed.length} style entries. ${review.join(", ")}\n`,
+    `mode=${mode}\nsummary=Added ${added.length}, removed ${removed.length}, modified ${changed.length} style entries.${review.length ? ` ${review.join(", ")}` : ""}\n`,
     { flag: "a" },
   );

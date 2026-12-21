@@ -66,7 +66,7 @@ jobs:
           git add -- tools/package.json tools/package-lock.json src/catalog.rs data README.md
           git diff --cached --check
 
-      - name: Publish additions or request review
+      - name: Publish catalog updates or request review
         if: steps.catalog.outputs.mode == 'direct' || steps.catalog.outputs.mode == 'review'
         env:
           GH_TOKEN: ${{ github.token }}

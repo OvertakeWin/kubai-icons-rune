@@ -116,7 +116,7 @@ The library decodes definitions on demand, interpolates numeric tracks in Rust, 
 
 ## Update the catalog
 
-Blacksmith checks the latest stable `kubai-icons` release at 00:17 and 12:17 UTC. Verified additions go directly to `main`. Removals, changes to existing icons, and license changes require a pull request. Releases with no catalog or license changes are skipped. Failed generation or verification stops publication. Run **Sync Kubai icons** manually from GitHub Actions to retry.
+Blacksmith checks the latest stable `kubai-icons` release at 00:17 and 12:17 UTC. Verified additions and updates to artwork or motion go directly to `main`. Removals, license changes, and unexpected dependency changes require a pull request. Releases with no relevant changes are skipped. Failed generation or verification stops publication. Run **Sync Kubai icons** manually from GitHub Actions to retry.
 
 Only maintainers need Node.js and npm. From the repository root:
 
