@@ -182,6 +182,7 @@ impl Line {
     icon!(BriefcaseBusiness, include_bytes!("../data/line/briefcase-business.kbi"));
     icon!(BringToFront, include_bytes!("../data/line/bring-to-front.kbi"));
     icon!(BroomSparkles, include_bytes!("../data/line/broom-sparkles.kbi"));
+    icon!(Brush, include_bytes!("../data/line/brush.kbi"));
     icon!(BrushCleaning, include_bytes!("../data/line/brush-cleaning.kbi"));
     icon!(Bug, include_bytes!("../data/line/bug.kbi"));
     icon!(BugOff, include_bytes!("../data/line/bug-off.kbi"));
@@ -375,6 +376,7 @@ impl Line {
     icon!(CombinationLock, include_bytes!("../data/line/combination-lock.kbi"));
     icon!(Command, include_bytes!("../data/line/command.kbi"));
     icon!(Compass, include_bytes!("../data/line/compass.kbi"));
+    icon!(Compass3, include_bytes!("../data/line/compass-3.kbi"));
     icon!(CompassDrawing, include_bytes!("../data/line/compass-drawing.kbi"));
     icon!(Component, include_bytes!("../data/line/component.kbi"));
     icon!(Computer, include_bytes!("../data/line/computer.kbi"));
@@ -1012,6 +1014,7 @@ impl Line {
     icon!(Plug, include_bytes!("../data/line/plug.kbi"));
     icon!(PlugZap, include_bytes!("../data/line/plug-zap.kbi"));
     icon!(Plus, include_bytes!("../data/line/plus.kbi"));
+    icon!(PlusSmall, include_bytes!("../data/line/plus-small.kbi"));
     icon!(PlusSquare, include_bytes!("../data/line/plus-square.kbi"));
     icon!(Podcast, include_bytes!("../data/line/podcast.kbi"));
     icon!(Podium, include_bytes!("../data/line/podium.kbi"));
@@ -1102,6 +1105,7 @@ impl Line {
     icon!(Scroll, include_bytes!("../data/line/scroll.kbi"));
     icon!(SdCard, include_bytes!("../data/line/sd-card.kbi"));
     icon!(Search, include_bytes!("../data/line/search.kbi"));
+    icon!(SearchAi, include_bytes!("../data/line/search-ai.kbi"));
     icon!(SearchCheck, include_bytes!("../data/line/search-check.kbi"));
     icon!(SearchCode, include_bytes!("../data/line/search-code.kbi"));
     icon!(SearchSlash, include_bytes!("../data/line/search-slash.kbi"));
@@ -1119,6 +1123,7 @@ impl Line {
     icon!(ServerNas, include_bytes!("../data/line/server-nas.kbi"));
     icon!(ServerRack, include_bytes!("../data/line/server-rack.kbi"));
     icon!(Settings, include_bytes!("../data/line/settings.kbi"));
+    icon!(SettingsHexagon, include_bytes!("../data/line/settings-hexagon.kbi"));
     icon!(Shapes, include_bytes!("../data/line/shapes.kbi"));
     icon!(Share, include_bytes!("../data/line/share.kbi"));
     icon!(Share2, include_bytes!("../data/line/share-2.kbi"));
@@ -1643,6 +1648,7 @@ impl LineDuo {
     icon!(BriefcaseBusiness, include_bytes!("../data/line-duo/briefcase-business.kbi"));
     icon!(BringToFront, include_bytes!("../data/line-duo/bring-to-front.kbi"));
     icon!(BroomSparkles, include_bytes!("../data/line-duo/broom-sparkles.kbi"));
+    icon!(Brush, include_bytes!("../data/line-duo/brush.kbi"));
     icon!(BrushCleaning, include_bytes!("../data/line-duo/brush-cleaning.kbi"));
     icon!(Bug, include_bytes!("../data/line-duo/bug.kbi"));
     icon!(BugOff, include_bytes!("../data/line-duo/bug-off.kbi"));
@@ -1836,6 +1842,7 @@ impl LineDuo {
     icon!(CombinationLock, include_bytes!("../data/line-duo/combination-lock.kbi"));
     icon!(Command, include_bytes!("../data/line-duo/command.kbi"));
     icon!(Compass, include_bytes!("../data/line-duo/compass.kbi"));
+    icon!(Compass3, include_bytes!("../data/line-duo/compass-3.kbi"));
     icon!(CompassDrawing, include_bytes!("../data/line-duo/compass-drawing.kbi"));
     icon!(Component, include_bytes!("../data/line-duo/component.kbi"));
     icon!(Computer, include_bytes!("../data/line-duo/computer.kbi"));
@@ -2473,6 +2480,7 @@ impl LineDuo {
     icon!(Plug, include_bytes!("../data/line-duo/plug.kbi"));
     icon!(PlugZap, include_bytes!("../data/line-duo/plug-zap.kbi"));
     icon!(Plus, include_bytes!("../data/line-duo/plus.kbi"));
+    icon!(PlusSmall, include_bytes!("../data/line-duo/plus-small.kbi"));
     icon!(PlusSquare, include_bytes!("../data/line-duo/plus-square.kbi"));
     icon!(Podcast, include_bytes!("../data/line-duo/podcast.kbi"));
     icon!(Podium, include_bytes!("../data/line-duo/podium.kbi"));
@@ -2563,6 +2571,7 @@ impl LineDuo {
     icon!(Scroll, include_bytes!("../data/line-duo/scroll.kbi"));
     icon!(SdCard, include_bytes!("../data/line-duo/sd-card.kbi"));
     icon!(Search, include_bytes!("../data/line-duo/search.kbi"));
+    icon!(SearchAi, include_bytes!("../data/line-duo/search-ai.kbi"));
     icon!(SearchCheck, include_bytes!("../data/line-duo/search-check.kbi"));
     icon!(SearchCode, include_bytes!("../data/line-duo/search-code.kbi"));
     icon!(SearchSlash, include_bytes!("../data/line-duo/search-slash.kbi"));
@@ -2580,6 +2589,7 @@ impl LineDuo {
     icon!(ServerNas, include_bytes!("../data/line-duo/server-nas.kbi"));
     icon!(ServerRack, include_bytes!("../data/line-duo/server-rack.kbi"));
     icon!(Settings, include_bytes!("../data/line-duo/settings.kbi"));
+    icon!(SettingsHexagon, include_bytes!("../data/line-duo/settings-hexagon.kbi"));
     icon!(Shapes, include_bytes!("../data/line-duo/shapes.kbi"));
     icon!(Share, include_bytes!("../data/line-duo/share.kbi"));
     icon!(Share2, include_bytes!("../data/line-duo/share-2.kbi"));
@@ -3104,6 +3114,7 @@ impl Fill {
     icon!(BriefcaseBusiness, include_bytes!("../data/fill/briefcase-business.kbi"));
     icon!(BringToFront, include_bytes!("../data/fill/bring-to-front.kbi"));
     icon!(BroomSparkles, include_bytes!("../data/fill/broom-sparkles.kbi"));
+    icon!(Brush, include_bytes!("../data/fill/brush.kbi"));
     icon!(BrushCleaning, include_bytes!("../data/fill/brush-cleaning.kbi"));
     icon!(Bug, include_bytes!("../data/fill/bug.kbi"));
     icon!(BugOff, include_bytes!("../data/fill/bug-off.kbi"));
@@ -3297,6 +3308,7 @@ impl Fill {
     icon!(CombinationLock, include_bytes!("../data/fill/combination-lock.kbi"));
     icon!(Command, include_bytes!("../data/fill/command.kbi"));
     icon!(Compass, include_bytes!("../data/fill/compass.kbi"));
+    icon!(Compass3, include_bytes!("../data/fill/compass-3.kbi"));
     icon!(CompassDrawing, include_bytes!("../data/fill/compass-drawing.kbi"));
     icon!(Component, include_bytes!("../data/fill/component.kbi"));
     icon!(Computer, include_bytes!("../data/fill/computer.kbi"));
@@ -3934,6 +3946,7 @@ impl Fill {
     icon!(Plug, include_bytes!("../data/fill/plug.kbi"));
     icon!(PlugZap, include_bytes!("../data/fill/plug-zap.kbi"));
     icon!(Plus, include_bytes!("../data/fill/plus.kbi"));
+    icon!(PlusSmall, include_bytes!("../data/fill/plus-small.kbi"));
     icon!(PlusSquare, include_bytes!("../data/fill/plus-square.kbi"));
     icon!(Podcast, include_bytes!("../data/fill/podcast.kbi"));
     icon!(Podium, include_bytes!("../data/fill/podium.kbi"));
@@ -4024,6 +4037,7 @@ impl Fill {
     icon!(Scroll, include_bytes!("../data/fill/scroll.kbi"));
     icon!(SdCard, include_bytes!("../data/fill/sd-card.kbi"));
     icon!(Search, include_bytes!("../data/fill/search.kbi"));
+    icon!(SearchAi, include_bytes!("../data/fill/search-ai.kbi"));
     icon!(SearchCheck, include_bytes!("../data/fill/search-check.kbi"));
     icon!(SearchCode, include_bytes!("../data/fill/search-code.kbi"));
     icon!(SearchSlash, include_bytes!("../data/fill/search-slash.kbi"));
@@ -4041,6 +4055,7 @@ impl Fill {
     icon!(ServerNas, include_bytes!("../data/fill/server-nas.kbi"));
     icon!(ServerRack, include_bytes!("../data/fill/server-rack.kbi"));
     icon!(Settings, include_bytes!("../data/fill/settings.kbi"));
+    icon!(SettingsHexagon, include_bytes!("../data/fill/settings-hexagon.kbi"));
     icon!(Shapes, include_bytes!("../data/fill/shapes.kbi"));
     icon!(Share, include_bytes!("../data/fill/share.kbi"));
     icon!(Share2, include_bytes!("../data/fill/share-2.kbi"));
@@ -4565,6 +4580,7 @@ impl SolidTint {
     icon!(BriefcaseBusiness, include_bytes!("../data/solid-tint/briefcase-business.kbi"));
     icon!(BringToFront, include_bytes!("../data/solid-tint/bring-to-front.kbi"));
     icon!(BroomSparkles, include_bytes!("../data/solid-tint/broom-sparkles.kbi"));
+    icon!(Brush, include_bytes!("../data/solid-tint/brush.kbi"));
     icon!(BrushCleaning, include_bytes!("../data/solid-tint/brush-cleaning.kbi"));
     icon!(Bug, include_bytes!("../data/solid-tint/bug.kbi"));
     icon!(BugOff, include_bytes!("../data/solid-tint/bug-off.kbi"));
@@ -4758,6 +4774,7 @@ impl SolidTint {
     icon!(CombinationLock, include_bytes!("../data/solid-tint/combination-lock.kbi"));
     icon!(Command, include_bytes!("../data/solid-tint/command.kbi"));
     icon!(Compass, include_bytes!("../data/solid-tint/compass.kbi"));
+    icon!(Compass3, include_bytes!("../data/solid-tint/compass-3.kbi"));
     icon!(CompassDrawing, include_bytes!("../data/solid-tint/compass-drawing.kbi"));
     icon!(Component, include_bytes!("../data/solid-tint/component.kbi"));
     icon!(Computer, include_bytes!("../data/solid-tint/computer.kbi"));
@@ -5395,6 +5412,7 @@ impl SolidTint {
     icon!(Plug, include_bytes!("../data/solid-tint/plug.kbi"));
     icon!(PlugZap, include_bytes!("../data/solid-tint/plug-zap.kbi"));
     icon!(Plus, include_bytes!("../data/solid-tint/plus.kbi"));
+    icon!(PlusSmall, include_bytes!("../data/solid-tint/plus-small.kbi"));
     icon!(PlusSquare, include_bytes!("../data/solid-tint/plus-square.kbi"));
     icon!(Podcast, include_bytes!("../data/solid-tint/podcast.kbi"));
     icon!(Podium, include_bytes!("../data/solid-tint/podium.kbi"));
@@ -5485,6 +5503,7 @@ impl SolidTint {
     icon!(Scroll, include_bytes!("../data/solid-tint/scroll.kbi"));
     icon!(SdCard, include_bytes!("../data/solid-tint/sd-card.kbi"));
     icon!(Search, include_bytes!("../data/solid-tint/search.kbi"));
+    icon!(SearchAi, include_bytes!("../data/solid-tint/search-ai.kbi"));
     icon!(SearchCheck, include_bytes!("../data/solid-tint/search-check.kbi"));
     icon!(SearchCode, include_bytes!("../data/solid-tint/search-code.kbi"));
     icon!(SearchSlash, include_bytes!("../data/solid-tint/search-slash.kbi"));
@@ -5502,6 +5521,7 @@ impl SolidTint {
     icon!(ServerNas, include_bytes!("../data/solid-tint/server-nas.kbi"));
     icon!(ServerRack, include_bytes!("../data/solid-tint/server-rack.kbi"));
     icon!(Settings, include_bytes!("../data/solid-tint/settings.kbi"));
+    icon!(SettingsHexagon, include_bytes!("../data/solid-tint/settings-hexagon.kbi"));
     icon!(Shapes, include_bytes!("../data/solid-tint/shapes.kbi"));
     icon!(Share, include_bytes!("../data/solid-tint/share.kbi"));
     icon!(Share2, include_bytes!("../data/solid-tint/share-2.kbi"));

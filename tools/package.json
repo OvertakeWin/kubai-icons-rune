@@ -6,7 +6,7 @@
     "generate": "node generate.mjs"
   },
   "dependencies": {
-    "kubai-icons": "0.30.0",
+    "kubai-icons": "0.31.1",
     "linkedom": "0.18.15",
     "svg-path-properties": "2.2.0"
   }
