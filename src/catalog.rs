@@ -1454,6 +1454,7 @@ impl Line {
     icon!(Wristwatch, include_bytes!("../data/line/wristwatch.kbi"));
     icon!(X, include_bytes!("../data/line/x.kbi"));
     icon!(XRay, include_bytes!("../data/line/x-ray.kbi"));
+    icon!(XSmall, include_bytes!("../data/line/x-small.kbi"));
     icon!(Zap, include_bytes!("../data/line/zap.kbi"));
     icon!(ZapOff, include_bytes!("../data/line/zap-off.kbi"));
     icon!(ZoomIn, include_bytes!("../data/line/zoom-in.kbi"));
@@ -2914,6 +2915,7 @@ impl LineDuo {
     icon!(Wristwatch, include_bytes!("../data/line-duo/wristwatch.kbi"));
     icon!(X, include_bytes!("../data/line-duo/x.kbi"));
     icon!(XRay, include_bytes!("../data/line-duo/x-ray.kbi"));
+    icon!(XSmall, include_bytes!("../data/line-duo/x-small.kbi"));
     icon!(Zap, include_bytes!("../data/line-duo/zap.kbi"));
     icon!(ZapOff, include_bytes!("../data/line-duo/zap-off.kbi"));
     icon!(ZoomIn, include_bytes!("../data/line-duo/zoom-in.kbi"));
@@ -4374,6 +4376,7 @@ impl Fill {
     icon!(Wristwatch, include_bytes!("../data/fill/wristwatch.kbi"));
     icon!(X, include_bytes!("../data/fill/x.kbi"));
     icon!(XRay, include_bytes!("../data/fill/x-ray.kbi"));
+    icon!(XSmall, include_bytes!("../data/fill/x-small.kbi"));
     icon!(Zap, include_bytes!("../data/fill/zap.kbi"));
     icon!(ZapOff, include_bytes!("../data/fill/zap-off.kbi"));
     icon!(ZoomIn, include_bytes!("../data/fill/zoom-in.kbi"));
@@ -5834,6 +5837,7 @@ impl SolidTint {
     icon!(Wristwatch, include_bytes!("../data/solid-tint/wristwatch.kbi"));
     icon!(X, include_bytes!("../data/solid-tint/x.kbi"));
     icon!(XRay, include_bytes!("../data/solid-tint/x-ray.kbi"));
+    icon!(XSmall, include_bytes!("../data/solid-tint/x-small.kbi"));
     icon!(Zap, include_bytes!("../data/solid-tint/zap.kbi"));
     icon!(ZapOff, include_bytes!("../data/solid-tint/zap-off.kbi"));
     icon!(ZoomIn, include_bytes!("../data/solid-tint/zoom-in.kbi"));
