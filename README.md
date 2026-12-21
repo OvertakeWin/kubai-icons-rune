@@ -69,15 +69,15 @@ fn main() {
 
 ## Find an icon
 
-The catalog follows the PascalCase exports of [kubai-icons 0.29.0](https://www.npmjs.com/package/kubai-icons/v/0.29.0). Use your editor's completions or search the [generated catalog](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/src/catalog.rs). Each family has its own set of names.
+The catalog follows the PascalCase exports of [kubai-icons 0.30.0](https://www.npmjs.com/package/kubai-icons/v/0.30.0). Use your editor's completions or search the [generated catalog](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/src/catalog.rs). Each family has its own set of names.
 
 | Family | Rust namespaces | Icons per style |
 | --- | --- | ---: |
 | Layered | `Layered`, `Soft` | 3,168 |
 | Duotone | `Duotone` | 822 |
-| Line | `Line`, `LineDuo`, `Fill`, `SolidTint` | 1,457 |
+| Line | `Line`, `LineDuo`, `Fill`, `SolidTint` | 1,458 |
 
-That's 12,986 style-specific entries. Use `is_animated()` to check for motion. The filled versions of `Disc`, `Heatmap`, `Protractor`, `Sticker`, and `WeightScale` have no moving geometry.
+That's 12,990 style-specific entries. Use `is_animated()` to check for motion. The filled versions of `Disc`, `Heatmap`, `Protractor`, `Sticker`, and `WeightScale` have no moving geometry.
 
 ## Use your own SVG
 
