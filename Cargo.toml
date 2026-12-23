@@ -11,8 +11,8 @@ publish = false
 name = "kubai_rune"
 
 [dependencies]
-rune = { git = "https://github.com/anomalyco/rune", rev = "044d71e53e0b7ff075d46f36f97fd0e36a8cfa8c" }
-rune-deflate = { git = "https://github.com/anomalyco/rune", rev = "044d71e53e0b7ff075d46f36f97fd0e36a8cfa8c" }
+rune = { git = "https://github.com/anomalyco/rune", rev = "080b6271e3f0d3e15b2d7c0a718265217a6a8084" }
+rune-deflate = { git = "https://github.com/anomalyco/rune", rev = "080b6271e3f0d3e15b2d7c0a718265217a6a8084" }
 
 [profile.dev]
 debug = 0
