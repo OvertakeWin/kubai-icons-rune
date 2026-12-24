@@ -69,7 +69,7 @@ fn main() {
 
 ## Find an icon
 
-The catalog follows the PascalCase exports of [kubai-icons 0.33.0](https://www.npmjs.com/package/kubai-icons/v/0.33.0). Use your editor's completions or search the [generated catalog](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/src/catalog.rs). Each family has its own set of names.
+The catalog follows the PascalCase exports of [kubai-icons 0.33.1](https://www.npmjs.com/package/kubai-icons/v/0.33.1). Use your editor's completions or search the [generated catalog](https://github.com/OvertakeWin/kubai-icons-rune/blob/main/src/catalog.rs). Each family has its own set of names.
 
 | Family | Rust namespaces | Icons per style |
 | --- | --- | ---: |
