@@ -10519,6 +10519,7 @@ impl Layered {
     icon!(VaultCheck, include_bytes!("../data/layered/vault-check.kbi"));
     icon!(VaultLock, include_bytes!("../data/layered/vault-lock.kbi"));
     icon!(VaultX, include_bytes!("../data/layered/vault-x.kbi"));
+    icon!(VernierCaliper, include_bytes!("../data/layered/vernier-caliper.kbi"));
     icon!(VhsTape, include_bytes!("../data/layered/vhs-tape.kbi"));
     icon!(VhsTapeCheck, include_bytes!("../data/layered/vhs-tape-check.kbi"));
     icon!(VhsTapeHeart, include_bytes!("../data/layered/vhs-tape-heart.kbi"));
@@ -13690,6 +13691,7 @@ impl Soft {
     icon!(VaultCheck, include_bytes!("../data/soft/vault-check.kbi"));
     icon!(VaultLock, include_bytes!("../data/soft/vault-lock.kbi"));
     icon!(VaultX, include_bytes!("../data/soft/vault-x.kbi"));
+    icon!(VernierCaliper, include_bytes!("../data/soft/vernier-caliper.kbi"));
     icon!(VhsTape, include_bytes!("../data/soft/vhs-tape.kbi"));
     icon!(VhsTapeCheck, include_bytes!("../data/soft/vhs-tape-check.kbi"));
     icon!(VhsTapeHeart, include_bytes!("../data/soft/vhs-tape-heart.kbi"));
