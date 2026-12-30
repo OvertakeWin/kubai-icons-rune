@@ -1213,6 +1213,8 @@ impl Line {
     icon!(Rotate3d, include_bytes!("../data/line/rotate-3d.kbi"));
     icon!(RotateCcw, include_bytes!("../data/line/rotate-ccw.kbi"));
     icon!(RotateCw, include_bytes!("../data/line/rotate-cw.kbi"));
+    icon!(RotateToLandscape, include_bytes!("../data/line/rotate-to-landscape.kbi"));
+    icon!(RotateToPortrait, include_bytes!("../data/line/rotate-to-portrait.kbi"));
     icon!(Route, include_bytes!("../data/line/route.kbi"));
     icon!(RouteAi, include_bytes!("../data/line/route-ai.kbi"));
     icon!(Router, include_bytes!("../data/line/router.kbi"));
@@ -2879,6 +2881,8 @@ impl LineDuo {
     icon!(Rotate3d, include_bytes!("../data/line-duo/rotate-3d.kbi"));
     icon!(RotateCcw, include_bytes!("../data/line-duo/rotate-ccw.kbi"));
     icon!(RotateCw, include_bytes!("../data/line-duo/rotate-cw.kbi"));
+    icon!(RotateToLandscape, include_bytes!("../data/line-duo/rotate-to-landscape.kbi"));
+    icon!(RotateToPortrait, include_bytes!("../data/line-duo/rotate-to-portrait.kbi"));
     icon!(Route, include_bytes!("../data/line-duo/route.kbi"));
     icon!(RouteAi, include_bytes!("../data/line-duo/route-ai.kbi"));
     icon!(Router, include_bytes!("../data/line-duo/router.kbi"));
@@ -4545,6 +4549,8 @@ impl Fill {
     icon!(Rotate3d, include_bytes!("../data/fill/rotate-3d.kbi"));
     icon!(RotateCcw, include_bytes!("../data/fill/rotate-ccw.kbi"));
     icon!(RotateCw, include_bytes!("../data/fill/rotate-cw.kbi"));
+    icon!(RotateToLandscape, include_bytes!("../data/fill/rotate-to-landscape.kbi"));
+    icon!(RotateToPortrait, include_bytes!("../data/fill/rotate-to-portrait.kbi"));
     icon!(Route, include_bytes!("../data/fill/route.kbi"));
     icon!(RouteAi, include_bytes!("../data/fill/route-ai.kbi"));
     icon!(Router, include_bytes!("../data/fill/router.kbi"));
@@ -6211,6 +6217,8 @@ impl SolidTint {
     icon!(Rotate3d, include_bytes!("../data/solid-tint/rotate-3d.kbi"));
     icon!(RotateCcw, include_bytes!("../data/solid-tint/rotate-ccw.kbi"));
     icon!(RotateCw, include_bytes!("../data/solid-tint/rotate-cw.kbi"));
+    icon!(RotateToLandscape, include_bytes!("../data/solid-tint/rotate-to-landscape.kbi"));
+    icon!(RotateToPortrait, include_bytes!("../data/solid-tint/rotate-to-portrait.kbi"));
     icon!(Route, include_bytes!("../data/solid-tint/route.kbi"));
     icon!(RouteAi, include_bytes!("../data/solid-tint/route-ai.kbi"));
     icon!(Router, include_bytes!("../data/solid-tint/router.kbi"));
